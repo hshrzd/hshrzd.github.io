@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas tree</title>
+<meta name="description" content="A Christmas tree rendered on a canvas: no libraries, no build step, no network.">
+<style>
+  :root{
+    --bg:#05080f; --surface:#0b1220; --text:#e8eefb; --muted:#8d9bb5;
+    --border:#1c2740; --accent:#f0c25e; --accent-soft:rgba(240,194,94,0.16);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text)}
+  body{
+    font:0.90625rem/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:.7rem;
+    padding:1rem .75rem 2rem;min-height:100vh;
+  }
+  header{text-align:center;max-width:640px}
+  h1{margin:0;font-size:1.15rem;font-weight:500;letter-spacing:.06em}
+  header p{margin:.15rem 0 0;color:var(--muted)}
+  .stage{
+    position:relative;width:100%;max-width:640px;aspect-ratio:4/5;
+    border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#04070f;
+  }
+  canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+  .bar{display:flex;flex-wrap:wrap;gap:.45rem .9rem;align-items:end;justify-content:center;width:100%;max-width:640px}
+  .f{display:flex;flex-direction:column;gap:.15rem;flex:1 1 108px;min-width:108px}
+  .f>span{color:var(--muted)}
+  input[type=range]{accent-color:var(--accent);width:100%;margin:0}
+  input[type=text]{
+    flex:1 1 180px;min-width:0;padding:.35rem .5rem;background:var(--surface);
+    color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit;
+  }
+  input[type=text]:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button{
+    font:inherit;padding:.32rem .6rem;background:var(--surface);color:var(--muted);
+    border:1px solid var(--border);border-radius:8px;cursor:pointer;
+  }
+  button:hover{color:var(--text);border-color:#2c3d60}
+  .seg{display:flex;gap:.25rem;flex-wrap:wrap}
+  .seg button[aria-pressed=true]{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
+  .row{display:flex;gap:.25rem;flex-wrap:wrap}
+  .note{margin:0;color:var(--muted);text-align:center}
+  kbd{
+    font:inherit;font-size:.78em;padding:0 .3em;border:1px solid var(--border);
+    border-bottom-width:2px;border-radius:5px;background:var(--surface);color:var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Christmas tree</h1>
+  <p>Canvas only &mdash; no libraries, no build step, no network.</p>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="cv" role="img" aria-label="An animated Christmas tree with twinkling lights, falling snow and a glowing star. Click the tree to hang a bauble."></canvas>
+</div>
+
+<div class="bar">
+  <label class="f"><span>Spin</span><input id="iSpin" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+  <label class="f"><span>Wind</span><input id="iWind" type="range" min="0" max="1" step="0.01" value="0.45"></label>
+  <label class="f"><span>Lights</span><input id="iLights" type="range" min="20" max="170" step="1" value="90"></label>
+  <label class="f"><span>Snow</span><input id="iSnow" type="range" min="0" max="100" step="1" value="60"></label>
+  <div class="f"><span>Lights colour</span>
+    <div class="seg" id="pal">
+      <button type="button" data-pal="classic" aria-pressed="true">Classic</button>
+      <button type="button" data-pal="ice" aria-pressed="false">Ice</button>
+      <button type="button" data-pal="candy" aria-pressed="false">Candy</button>
+      <button type="button" data-pal="neon" aria-pressed="false">Neon</button>
+    </div>
+  </div>
+  <div class="f"><span>Tree</span>
+    <div class="row">
+      <button type="button" id="bGrow">Grow a new one</button>
+      <button type="button" id="bClear">Unhang all</button>
+      <button type="button" id="bSave">Save PNG</button>
+    </div>
+  </div>
+</div>
+
+<label class="f" style="max-width:640px;width:100%"><span>Wishing line</span>
+  <input id="iGreet" type="text" maxlength="32" value="Weso&#322;ych &#346;wi&#261;t" aria-label="Greeting shown under the tree">
+</label>
+
+<p class="note" id="note">Click the tree to hang a bauble &middot; <kbd>N</kbd> new tree &middot; <kbd>R</kbd> spin &middot; <kbd>S</kbd> snow</p>
+
+<script>
+(function(){
+"use strict";
+var stage=document.getElementById('stage'),canvas=document.getElementById('cv');
+var ctx=canvas.getContext('2d');
+var DPR=1,W=640,H=800,unit=400,cx=320,cy=400,gy=560;
+
+function wantReduced(){
+  try{
+    if(window.openwebui&&window.openwebui.context&&window.openwebui.context.reducedMotion)return true;
+  }catch(e){}
+  try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}
+}
+var reduced=wantReduced();
+
+var P={spin:reduced?0:0.35,wind:reduced?0.15:0.45,lights:90,snow:reduced?20:60,pal:'classic',greet:'Weso\u0142ych \u015awi\u0105t'};
+
+var PALETTES={
+  classic:[[255,84,70],[255,196,84],[255,255,255],[255,132,44],[130,214,255]],
+  ice:[[150,214,255],[220,240,255],[255,255,255],[112,166,255],[196,255,246]],
+  candy:[[255,124,160],[255,255,255],[255,208,96],[126,228,180]],
+  neon:[[80,255,190],[255,92,204],[255,232,124],[126,164,255]]
+};
+
+function makeSprite(rgb){
+  var c=document.createElement('canvas');c.width=64;c.height=64;
+  var g=c.getContext('2d');
+  var gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,0.95)');
+  gr.addColorStop(0.16,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0.92)');
+  gr.addColorStop(0.42,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0.26)');
+  gr.addColorStop(1,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);
+  return c;
+}
+var sprites={};
+Object.keys(PALETTES).forEach(function(k){sprites[k]=PALETTES[k].map(makeSprite);});
+var goldSprite=makeSprite([255,214,140]),starSprite=makeSprite([255,236,170]);
+
+/* ---- foliage palette: depth-darkened greens, precomputed (no per-frame rgb()) ---- */
+var GREENS=[],DEPF=[0.26,0.44,0.64,0.84,1.0];
+(function(){
+  function mix(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+  var dark=[7,38,24],mid=[19,88,46],light=[104,186,102];
+  for(var i=0;i<16;i++){
+    var t=i/15,base=t<0.5?mix(dark,mid,t*2):mix(mid,light,(t-0.5)*2);
+    GREENS[i]=[];
+    for(var d=0;d<5;d++)GREENS[i][d]='rgb('+Math.round(base[0]*DEPF[d])+','+Math.round(base[1]*DEPF[d])+','+Math.round(base[2]*DEPF[d])+')';
+  }
+})();
+var TRUNK=[];
+(function(){for(var d=0;d<5;d++)TRUNK[d]='rgb('+Math.round(96*DEPF[d])+','+Math.round(64*DEPF[d])+','+Math.round(44*DEPF[d])+')';})();
+
+function mulberry32(a){
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+var F=1.55,CAMZ=2.35;
+var tree=null,order=[],px=null,py=null,pz=null,ps=null;
+var lights=[],ornaments=[],flakes=[],starfield=[],seed=20261225;
+var landY=0.70,driftTile=null,DRIFT_H=64;   /* declared before resize() first runs */
+var acc=null,BN=72;
+var rot=0,tm=0,last=0,wind=0;
+
+function surfR(u){return 0.46*Math.pow(1-u,0.85)+0.03;}
+
+/* one tree = tiers of needles on a tapered cone, each needle a short stroke */
+function build(sd){
+  var rnd=mulberry32(sd),pts=[],tips=[],tiers=11,i,b,sI;
+  for(i=0;i<tiers;i++){
+    var u=i/(tiers-1),y=-0.5+u*1.02;
+    var tipR=0.46*Math.pow(1-u,0.85)+0.025;
+    var nb=Math.max(6,Math.round(17*(1-u*0.6)));
+    var off=rnd()*6.2831+i*0.37;
+    for(b=0;b<nb;b++){
+      var a=off+(b/nb)*6.2831+(rnd()-0.5)*0.14;
+      var len=tipR*(0.82+rnd()*0.34),droop=0.13*(1-u*0.55);
+      for(sI=1;sI<=7;sI++){
+        var t=sI/7,r=len*t,j=(rnd()-0.5)*0.03*t;
+        var sh=0.3+t*0.7+(rnd()-0.5)*0.22;sh=sh<0?0:(sh>1?1:sh);
+        pts.push({x:Math.cos(a)*r+j,y:y-droop*t*t+0.02*t+(rnd()-0.5)*0.015,
+                  z:Math.sin(a)*r+j,shade:Math.round(sh*15),trunk:0});
+        if(t>0.68)tips.push(pts.length-1);
+      }
+    }
+  }
+  for(i=0;i<60;i++){
+    var tt=i/60,yy=-0.52-tt*0.13,rr=0.05*(1-tt*0.25),aa=rnd()*6.2831;
+    pts.push({x:Math.cos(aa)*rr,y:yy,z:Math.sin(aa)*rr,shade:0,trunk:1});
+  }
+  for(i=0;i<26;i++){
+    var ap=rnd()*6.2831,ar=rnd()*0.035;
+    pts.push({x:Math.cos(ap)*ar,y:0.52+rnd()*0.05,z:Math.sin(ap)*ar,shade:14,trunk:0});
+  }
+  var n=pts.length;
+  px=new Float32Array(n);py=new Float32Array(n);pz=new Float32Array(n);ps=new Float32Array(n);
+  order.length=n;for(i=0;i<n;i++)order[i]=i;
+  return{pts:pts,tips:tips};
+}
+
+/* bulbs ride on tip needles only, so they sit on the silhouette not inside the tree */
+function rebuildLights(){
+  lights=[];
+  if(!tree||!tree.tips.length)return;
+  var pool=tree.tips.slice(),i,j,tmp;
+  for(i=pool.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));tmp=pool[i];pool[i]=pool[j];pool[j]=tmp;}
+  var n=Math.min(P.lights,pool.length),pal=PALETTES[P.pal].length;
+  for(i=0;i<n;i++)lights.push({idx:pool[i],c:Math.floor(Math.random()*pal),
+    ph:Math.random()*6.2831,rate:0.7+Math.random()*1.9,dim:Math.random()<0.12});
+}
+
+/* one pre-rendered vertical falloff strip: dense at the crest, fully transparent
+   at its bottom edge, so the drift never ends in a hard horizontal line */
+function buildDriftTile(){
+  driftTile=document.createElement('canvas');
+  driftTile.width=4;driftTile.height=DRIFT_H;
+  var g=driftTile.getContext('2d');
+  var lg=g.createLinearGradient(0,0,0,DRIFT_H);
+  lg.addColorStop(0,'rgba(241,248,255,0.80)');
+  lg.addColorStop(0.30,'rgba(214,232,252,0.42)');
+  lg.addColorStop(0.68,'rgba(180,208,242,0.13)');
+  lg.addColorStop(1,'rgba(160,190,230,0)');
+  g.fillStyle=lg;g.fillRect(0,0,4,DRIFT_H);
+}
+
+/* mound weight: the drift piles up under the tree and thins to almost nothing
+   toward the frame edges, instead of reading as a full-width slab */
+function moundW(x){
+  var d=(x-0.5)/0.29;
+  return Math.exp(-d*d);
+}
+
+function resize(){
+  var r=stage.getBoundingClientRect();
+  W=Math.max(260,r.width||640);H=Math.max(320,r.height||800);
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  unit=Math.min(H*0.56,W*0.90);cx=W/2;cy=H*0.50;
+  gy=cy+0.655*(F/CAMZ)*unit;
+  if(!acc)acc=new Float32Array(BN);
+  buildDriftTile();
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
+window.addEventListener('resize',resize);
+resize();
+
+(function(){var rnd=mulberry32(7);for(var i=0;i<130;i++)starfield.push({x:rnd(),y:rnd()*0.62,s:rnd()<0.85?1:2,ph:rnd()*6.2831});})();
+(function(){var rnd=mulberry32(11);for(var i=0;i<260;i++)flakes.push({x:rnd(),y:rnd(),r:0.6+rnd()*2.1,v:0.02+rnd()*0.05,ph:rnd()*6.2831});})();
+
+function project(x,y,z,c,s){
+  var X=x*c-z*s,Z=x*s+z*c,sc=F/(CAMZ-Z);
+  return[cx+X*sc*unit,cy-y*sc*unit,Z,sc];
+}
+
+function drawSky(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#03060d');g.addColorStop(0.5,'#07101e');g.addColorStop(1,'#0e1c2f');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#dfeaff';
+  for(var i=0;i<starfield.length;i++){
+    var st=starfield[i];
+    ctx.globalAlpha=0.22+0.55*(0.5+0.5*Math.sin(tm*1.3+st.ph));
+    ctx.fillRect(st.x*W,st.y*H,st.s,st.s);
+  }
+  ctx.globalAlpha=1;
+  ctx.save();ctx.translate(cx,gy);ctx.scale(1,0.26);ctx.translate(-cx,-gy);
+  var rg=ctx.createRadialGradient(cx,gy,0,cx,gy,unit*0.8);
+  rg.addColorStop(0,'rgba(206,228,255,0.20)');rg.addColorStop(0.6,'rgba(170,200,240,0.07)');rg.addColorStop(1,'rgba(170,200,240,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(cx,gy,unit*0.8,0,6.2832);ctx.fill();ctx.restore();
+}
+
+/* wind: slow shear, top of the tree moves more than the base */
+function sway(y){
+  if(P.wind<=0)return 0;
+  var lean=0.55*Math.sin(tm*0.31)+0.3*Math.sin(tm*0.83+1.7)+0.15*Math.sin(tm*2.1+0.4);
+  return lean*P.wind*0.055*(y+0.66);
+}
+
+function drawTree(){
+  var c=Math.cos(rot),s=Math.sin(rot),pts=tree.pts,i,k;
+  for(i=0;i<pts.length;i++){
+    var p=pts[i],ox=p.x+sway(p.y);
+    var X=ox*c-p.z*s,Z=ox*s+p.z*c,sc=F/(CAMZ-Z);
+    px[i]=cx+X*sc*unit;py[i]=cy-p.y*sc*unit;pz[i]=Z;ps[i]=sc;
+  }
+  order.sort(function(a,b){return pz[a]-pz[b];});
+  for(k=0;k<order.length;k++){
+    i=order[k];var q=pts[i];
+    var d=Math.round(Math.max(0,Math.min(1,(pz[i]+0.6)/1.2))*4);
+    ctx.fillStyle=q.trunk?TRUNK[d]:GREENS[q.shade][d];
+    var sz=Math.max(1,ps[i]*unit*0.0062*(0.75+(q.trunk?0.3:q.shade/15)*0.6));
+    ctx.fillRect(px[i]-sz/2,py[i]-sz/2,sz,sz);
+  }
+}
+
+function drawLights(){
+  var c=Math.cos(rot),s=Math.sin(rot),i;
+  ctx.globalCompositeOperation='lighter';
+  var sp=sprites[P.pal];
+  for(i=0;i<lights.length;i++){
+    var L=lights[i],p=tree.pts[L.idx],ox=p.x+sway(p.y);
+    var X=ox*c-p.z*s,Z=ox*s+p.z*c,sc=F/(CAMZ-Z);
+    var x=cx+X*sc*unit,y=cy-p.y*sc*unit;
+    var depth=Math.max(0.18,Math.min(1,(Z+0.6)/1.15));
+    var tw=0.5+0.5*Math.sin(tm*L.rate+L.ph);
+    var a=((L.dim?0.25:0.55)+0.6*Math.pow(tw,L.dim?2.2:1.4))*depth;
+    ctx.globalAlpha=a>1?1:(a<0?0:a);
+    var sz=unit*0.135*sc*(0.75+tw*0.4);
+    ctx.drawImage(sp[L.c],x-sz/2,y-sz/2,sz,sz);
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+}
+
+function drawOrnaments(){
+  var c=Math.cos(rot),s=Math.sin(rot),i;
+  for(i=0;i<ornaments.length;i++){
+    var o=ornaments[i],u=o.u,r=surfR(u)*0.98,y=-0.5+u*1.02;
+    var lx=Math.cos(o.phi-rot)*r,lz=Math.sin(o.phi-rot)*r;
+    var ox=lx+sway(y);
+    var X=ox*c-lz*s,Z=ox*s+lz*c,sc=F/(CAMZ-Z);
+    var x=cx+X*sc*unit,yy=cy-y*sc*unit;
+    var depth=Math.max(0.25,Math.min(1,(Z+0.6)/1.15));
+    var rad=unit*0.030*sc;
+    ctx.globalAlpha=depth;
+    ctx.globalCompositeOperation='lighter';
+    var gs=rad*5.2*(0.85+0.15*Math.sin(tm*2+o.tw));
+    ctx.drawImage(goldSprite,x-gs/2,yy-gs/2,gs,gs);
+    ctx.globalCompositeOperation='source-over';
+    var bg=ctx.createRadialGradient(x-rad*0.35,yy-rad*0.4,rad*0.1,x,yy,rad);
+    bg.addColorStop(0,'#fff6dc');bg.addColorStop(0.4,'#f0c25e');bg.addColorStop(1,'#8c5a17');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x,yy,rad,0,6.2832);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(x,yy-rad*1.3,rad*0.28,0,6.2832);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawStar(){
+  var c=Math.cos(rot),s=Math.sin(rot);
+  var p=project(sway(0.585),0.585,0,c,s);
+  var x=p[0],y=p[1],sc=p[3];
+  var pulse=0.75+0.25*Math.sin(tm*1.6);
+  ctx.globalCompositeOperation='lighter';
+  var gs=unit*0.42*sc*pulse;
+  ctx.globalAlpha=0.85;ctx.drawImage(starSprite,x-gs/2,y-gs/2,gs,gs);
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  var R=unit*0.062*sc*pulse,r2=tm*0.25,i;
+  ctx.beginPath();
+  for(i=0;i<10;i++){
+    var ang=r2+i*Math.PI/5,rr=(i%2)?R*0.44:R;
+    var vx=x+Math.cos(ang)*rr,vy=y+Math.sin(ang)*rr;
+    if(i===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);
+  }
+  ctx.closePath();
+  var g2=ctx.createRadialGradient(x,y,0,x,y,R);
+  g2.addColorStop(0,'#fffdf2');g2.addColorStop(0.5,'#ffe6a2');g2.addColorStop(1,'#e0a83c');
+  ctx.fillStyle=g2;ctx.fill();
+}
+
+function drawSnow(dt){
+  var n=Math.round(P.snow*2.6),i,f;
+  landY=gy/H;
+  if(n>0){
+    ctx.fillStyle='#eaf3ff';
+    for(i=0;i<n&&i<flakes.length;i++){
+      f=flakes[i];
+      f.y+=f.v*dt*(0.6+f.r*0.3);
+      f.x+=(Math.sin(tm*0.7+f.ph)*0.35+0.15+wind*0.5)*dt*0.09;
+      if(f.y>landY-0.004){
+        var bi=Math.max(0,Math.min(BN-1,Math.floor(f.x*BN)));
+        acc[bi]=Math.min(1,acc[bi]+0.010*(0.5+f.r*0.4));
+        f.y=-0.02;f.x=Math.random();
+      }
+      if(f.x>1.03)f.x-=1.06;if(f.x<-0.03)f.x+=1.06;
+      ctx.globalAlpha=0.25+Math.min(0.55,f.r*0.28);
+      ctx.beginPath();ctx.arc(f.x*W,f.y*H,f.r,0,6.2832);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  var melt=dt*(P.snow>0?0.004:0.09);
+  for(i=0;i<BN;i++)if(acc[i]>0)acc[i]=Math.max(0,acc[i]-melt);
+
+  var maxB=Math.min(H*0.028,unit*0.052),any=false;
+  for(i=0;i<BN;i++)if(acc[i]>0.01){any=true;break;}
+  if(!any||!driftTile)return;
+
+  var skirt=maxB*0.55;
+  for(i=0;i<BN;i++){
+    var h=acc[i]*maxB;
+    if(h<maxB*0.03)continue;
+    var xc=(i+0.5)/BN,w=moundW(xc);
+    if(w<0.02)continue;
+    h*=(0.22+0.78*w);
+    var yTop=gy-h,yBot=gy+skirt;
+    var a=(0.20+0.62*w)*Math.min(1,acc[i]*2.4);
+    ctx.globalAlpha=a>1?1:a;
+    ctx.drawImage(driftTile,i/BN*W-0.5,yTop,W/BN+1,yBot-yTop);
+  }
+  ctx.globalAlpha=1;
+
+  /* crest glint only where there is actual depth, kept faint */
+  ctx.strokeStyle='rgba(255,255,255,0.22)';ctx.lineWidth=1;
+  ctx.beginPath();
+  var open=false;
+  for(i=0;i<BN;i++){
+    var hh=acc[i]*maxB*(0.22+0.78*moundW((i+0.5)/BN));
+    if(hh<maxB*0.06){open=false;continue;}
+    var xx=(i+0.5)/BN*W,yy=gy-hh;
+    if(!open){ctx.moveTo(xx,yy);open=true;}else ctx.lineTo(xx,yy);
+  }
+  ctx.stroke();
+}
+
+function drawGreeting(){
+  if(!P.greet)return;
+  var fs=Math.max(11,Math.round(unit*0.072));
+  ctx.font=fs+'px "Segoe UI",system-ui,sans-serif';
+  try{ctx.letterSpacing=Math.round(fs*0.18)+'px';}catch(e){}
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  ctx.fillStyle='rgba(255,228,172,0.92)';
+  ctx.shadowColor='rgba(255,206,120,0.55)';ctx.shadowBlur=14;
+  ctx.fillText(P.greet,cx,gy+H*0.095);
+  ctx.shadowBlur=0;
+  try{ctx.letterSpacing='0px';}catch(e){}
+}
+
+function frame(now){
+  var dt=(now-last)/1000;if(!isFinite(dt)||dt<0||dt>0.05)dt=0.016;
+  last=now;tm+=dt;
+  wind=0.5*Math.sin(tm*0.27)+0.35*Math.sin(tm*0.71+2.2);
+  rot+=dt*0.42*P.spin;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawSky();drawTree();drawOrnaments();drawLights();drawStar();drawSnow(dt);drawGreeting();
+  requestAnimationFrame(frame);
+}
+
+/* ---- interaction ---- */
+var note=document.getElementById('note');
+var NOTE_BASE='Click the tree to hang a bauble \u00b7 <kbd>N</kbd> new tree \u00b7 <kbd>R</kbd> spin \u00b7 <kbd>S</kbd> snow';
+function updateNote(){
+  note.innerHTML=ornaments.length
+    ?ornaments.length+' bauble'+(ornaments.length===1?'':'s')+' hung \u00b7 <kbd>C</kbd> clear'
+    :NOTE_BASE;
+}
+
+function hang(clientX,clientY){
+  var r=canvas.getBoundingClientRect();
+  var sx=(clientX-r.left)*(W/r.width),sy=(clientY-r.top)*(H/r.height);
+  var sc0=F/CAMZ;
+  var X=(sx-cx)/(sc0*unit),Y=(cy-sy)/(sc0*unit);
+  var u=(Y+0.5)/1.02;u=u<0.04?0.04:(u>0.98?0.98:u);
+  var cc=X/(surfR(u)*0.99);cc=cc>1?1:(cc<-1?-1:cc);
+  ornaments.push({u:u,phi:Math.acos(cc)+rot,tw:Math.random()*6.2831});
+  if(ornaments.length>40)ornaments.shift();
+  updateNote();
+}
+canvas.addEventListener('click',function(e){hang(e.clientX,e.clientY);});
+
+function bind(id,key,after){
+  var el=document.getElementById(id);
+  el.value=P[key];
+  el.addEventListener('input',function(){P[key]=parseFloat(el.value);if(after)after();});
+}
+bind('iSpin','spin');bind('iWind','wind');bind('iLights','lights',rebuildLights);bind('iSnow','snow');
+
+document.getElementById('pal').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  P.pal=b.getAttribute('data-pal');
+  var bs=this.querySelectorAll('button');
+  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i]===b?'true':'false');
+  rebuildLights();
+});
+
+function grow(){seed=(Math.random()*1e9)|0;tree=build(seed);rebuildLights();}
+document.getElementById('bGrow').addEventListener('click',grow);
+document.getElementById('bClear').addEventListener('click',function(){ornaments=[];updateNote();});
+document.getElementById('bSave').addEventListener('click',function(){
+  canvas.toBlob(function(b){
+    if(!b)return;
+    var u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download='christmas-tree.png';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(u);},1500);
+  },'image/png');
+});
+var gi=document.getElementById('iGreet');
+gi.addEventListener('input',function(){P.greet=gi.value;});
+
+document.addEventListener('keydown',function(e){
+  var t=e.target.tagName;
+  if(t==='INPUT'||t==='TEXTAREA')return;
+  var k=e.key.toLowerCase();
+  if(k==='n'){grow();}
+  else if(k==='r'){var el=document.getElementById('iSpin');P.spin=P.spin>0?0:0.35;el.value=P.spin;}
+  else if(k==='s'){var e2=document.getElementById('iSnow');P.snow=P.snow>0?0:60;e2.value=P.snow;}
+  else if(k==='c'){ornaments=[];updateNote();}
+});
+
+if(window.ResizeObserver){/* already observing */}else{window.addEventListener('resize',resize);}
+
+function boot(){
+  tree=build(seed);rebuildLights();updateNote();
+  requestAnimationFrame(frame);
+}
+try{boot();}
+catch(err){
+  /* fail visibly: a black canvas tells you nothing, an error message does */
+  var m=(err&&err.message)?err.message:String(err);
+  document.getElementById('note').innerHTML='Render failed: '+m;
+  if(window.console&&console.error)console.error(err);
+}
+})();
+</script>
+</body>
+</html>
