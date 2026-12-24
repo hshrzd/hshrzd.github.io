@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>The Neuron Tree — v4</title>
+<!--
+  THE NEURON TREE, v4 — one file, no dependencies, no tinsel.
+
+  What changed from v3 (after seeing it rendered — the tree was right, the
+  details were loud):
+    • the great magenta prawns: accent colours are capped at 78 % radius and
+      pushed back in the palette. Warm lights are ~88 % now, colour is an
+      accent again instead of a confetti cannon;
+    • the cone reaches the snow (BOT_Y 139 → 147, attach 0.80 → 0.66 of the
+      half-width), so the bottom tier sits beside the soma instead of hovering;
+    • the light count per tier is unchanged — no more "gumballs in a bag".
+
+  Still true from v1–v3:
+    • the boughs mirror exactly (same seeded stream, opposite sign); the
+      lights on them do not (each side gets its own colour stream);
+    • every bright light keeps a partner somewhere opposite; fire one and the
+      partner may answer after a delay proportional to the distance;
+    • nothing runs on a clock — firing is stochastic;
+    • seven palette entries with signalling intent: 5-HT, GABA, AC, TRP,
+      Ca²⁺ (the five transmitters of the 5-TG ring) plus two grace notes.
+
+  No animals were stained for this Christmas tree.
+-->
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background-color:#050a16;
+    background-image:
+      radial-gradient(120% 62% at 50% 106%, #0f3a52 0%, rgba(15,58,82,0) 58%),
+      radial-gradient(80% 50% at 10% -8%, #152a5c 0%, rgba(21,42,92,0) 60%),
+      radial-gradient(70% 50% at 96% 4%, #1b2350 0%, rgba(27,35,80,0) 62%),
+      linear-gradient(180deg,#040711 0%,#060d1c 46%,#07162a 100%);
+    color:#e8f2ff;
+    font:400 14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    overflow:hidden;
+    overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #tree{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:crosshair}
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+
+  /* ---- living bits ---- */
+  .core{}
+  .br{animation:breathe var(--bd,3s) ease-in-out var(--bl,0s) infinite alternate}
+  .dt{animation:dfade var(--bd,5s) ease-in-out var(--bl,0s) infinite alternate}
+  @keyframes breathe{from{opacity:.55}to{opacity:1}}
+  @keyframes dfade{from{opacity:.22}to{opacity:.62}}
+
+  .bstar{fill:#dfe9ff;animation:tw var(--tw,4s) ease-in-out var(--td,0s) infinite alternate}
+  @keyframes tw{from{opacity:.15}to{opacity:var(--o,.85)}}
+
+  #sparkles .gl{opacity:0}
+  .aurora{animation:drift var(--ad,24s) ease-in-out var(--al,0s) infinite alternate}
+  @keyframes drift{from{transform:translate(-5px,2px) scale(1)}to{transform:translate(5px,-3px) scale(1.08)}}
+
+  .flake{fill:#eaf6ff;animation:fall var(--dur,11s) linear var(--del,0s) infinite}
+  @keyframes fall{
+    0%{transform:translate(0,-10px);opacity:0}
+    7%{opacity:var(--o,.7)}
+    90%{opacity:var(--o,.7)}
+    100%{transform:translate(var(--dx,0px),182px);opacity:0}
+  }
+
+  /* ---- interface ---- */
+  #caption{position:fixed;left:16px;top:14px;max-width:min(300px,54vw);margin:0;z-index:10;pointer-events:none;
+    font-size:12.5px;line-height:1.55;color:#a6bdd8;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  #caption b{color:#eef6ff;font-weight:500;letter-spacing:.01em}
+  #caption kbd{font:inherit;font-size:11px;color:#d7e8fa;border:1px solid rgba(160,200,240,.28);border-radius:4px;padding:0 4px;background:rgba(10,22,40,.4)}
+  #hud{position:fixed;right:14px;top:12px;display:flex;gap:8px;z-index:10}
+  #hud button{
+    appearance:none;-webkit-appearance:none;background:rgba(9,20,38,.55);color:#dceafb;
+    border:1px solid rgba(150,200,245,.22);border-radius:999px;padding:6px 12px;
+    font:inherit;font-size:12.5px;line-height:1.2;letter-spacing:.02em;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+    transition:border-color .15s,background .15s,color .15s;
+  }
+  #hud button:hover{border-color:rgba(150,215,255,.55);background:rgba(14,32,58,.72)}
+  #hud button:focus-visible{outline:1px solid rgba(150,215,255,.6);outline-offset:2px}
+  #hud button[aria-pressed="true"]{border-color:rgba(255,210,120,.55);color:#ffe7b0}
+
+  @media (max-width:600px){
+    #hud{flex-direction:column;align-items:flex-end;gap:6px}
+    #caption{max-width:calc(100vw - 118px);font-size:11.5px}
+  }
+  @media (max-height:430px){ #caption{display:none} }
+  @media (prefers-reduced-motion:reduce){
+    .flake,.aurora,.bstar,.br,.dt{animation:none!important}
+    .br{opacity:.9}
+    .dt{opacity:.45}
+  }
+</style>
+</head>
+<body>
+
+<svg id="tree" viewBox="-60 -6 120 172" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ttl tdesc">
+  <title id="ttl">The Neuron Tree</title>
+  <desc id="tdesc">A Christmas tree drawn as a single neuron: a dark axon trunk and twelve overlapping tiers of teal dendrites carrying hanging twigs, each twig tipped with a glowing light. Click or tap to send a wave of light through the tree.</desc>
+
+  <defs>
+    <radialGradient id="glow-0" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8e2" stop-opacity=".95"/><stop offset=".36" stop-color="#ffd479" stop-opacity=".5"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow-1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffeedb" stop-opacity=".95"/><stop offset=".36" stop-color="#ff9a3c" stop-opacity=".5"/><stop offset="1" stop-color="#ff6a14" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow-2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe0e3" stop-opacity=".95"/><stop offset=".36" stop-color="#ff4d63" stop-opacity=".5"/><stop offset="1" stop-color="#d4183a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow-3" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#eaffec" stop-opacity=".95"/><stop offset=".36" stop-color="#8dff9e" stop-opacity=".5"/><stop offset="1" stop-color="#35d067" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow-4" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e3fcff" stop-opacity=".95"/><stop offset=".36" stop-color="#55e6ff" stop-opacity=".5"/><stop offset="1" stop-color="#1a9fe0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow-5" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe6fa" stop-opacity=".95"/><stop offset=".36" stop-color="#ff7ae0" stop-opacity=".5"/><stop offset="1" stop-color="#c93bb4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow-6" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".36" stop-color="#dbe7ff" stop-opacity=".5"/><stop offset="1" stop-color="#9db8ff" stop-opacity="0"/></radialGradient>
+
+    <linearGradient id="starGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe8"/><stop offset=".55" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffb238"/>
+    </linearGradient>
+    <radialGradient id="starHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff3c9" stop-opacity=".85"/><stop offset=".4" stop-color="#ffc75a" stop-opacity=".32"/><stop offset="1" stop-color="#ff9d2e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="somaGrad" cx=".42" cy=".38" r=".68">
+      <stop offset="0" stop-color="#f3fdff"/><stop offset=".28" stop-color="#8fe0f8"/><stop offset=".62" stop-color="#1d5f7e"/><stop offset="1" stop-color="#0a2334"/>
+    </radialGradient>
+    <radialGradient id="snowGrad" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#e9f7ff" stop-opacity=".85"/><stop offset=".55" stop-color="#a9cfea" stop-opacity=".22"/><stop offset="1" stop-color="#a9cfea" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="poolGrad" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#49c9ef" stop-opacity=".24"/><stop offset=".6" stop-color="#2a8fb5" stop-opacity=".06"/><stop offset="1" stop-color="#2a8fb5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="aurA" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#35e0b0" stop-opacity=".14"/><stop offset=".6" stop-color="#1e8f8a" stop-opacity=".05"/><stop offset="1" stop-color="#1e8f8a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="aurB" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5f7dff" stop-opacity=".15"/><stop offset=".55" stop-color="#3a3fb0" stop-opacity=".05"/><stop offset="1" stop-color="#3a3fb0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trunkGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#143a4f"/><stop offset=".45" stop-color="#0d2a3d"/><stop offset="1" stop-color="#081c2b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- sky -->
+  <g id="sky" aria-hidden="true">
+    <ellipse cx="-18" cy="44" rx="52" ry="30" fill="url(#aurA)" class="aurora" style="--ad:26s;--al:-9s"/>
+    <ellipse cx="26" cy="78" rx="56" ry="26" fill="url(#aurB)" class="aurora" style="--ad:31s;--al:-14s"/>
+  </g>
+  <g id="bgStars" aria-hidden="true"></g>
+
+  <!-- ground -->
+  <g id="ground" aria-hidden="true">
+    <ellipse cx="0" cy="160.6" rx="46" ry="7.5" fill="url(#poolGrad)"/>
+    <ellipse cx="0" cy="161.4" rx="58" ry="5.2" fill="url(#snowGrad)"/>
+  </g>
+
+  <!-- trunk: darker than the lights, tapering into the snow -->
+  <g id="trunk" aria-hidden="true">
+    <path d="M-2.3,152 C-1.6,104 -0.8,44 0,9 C0.8,44 1.6,104 2.3,152 Z" fill="url(#trunkGrad)"/>
+  </g>
+
+  <!-- dendrites: far side first, near side on top -->
+  <g id="branches" aria-hidden="true">
+    <g id="boughsFar"></g>
+    <g id="boughsNear"></g>
+  </g>
+
+  <!-- vesicles -->
+  <g id="lights">
+    <g id="lightsFar" opacity=".8"></g>
+    <g id="lightsNear"></g>
+  </g>
+
+  <g id="ripples" aria-hidden="true"></g>
+  <g id="sparkles" aria-hidden="true"></g>
+
+  <!-- soma, sitting in the snow -->
+  <g id="soma" aria-hidden="true">
+    <circle cx="0" cy="152.4" r="10.5" fill="url(#poolGrad)"/>
+    <circle cx="0" cy="152.4" r="4.9" fill="url(#somaGrad)" stroke="#8fe3ff" stroke-width=".35" stroke-opacity=".5"/>
+    <circle cx="0" cy="152.4" r="2.05" fill="#ffd479" opacity=".9"/>
+    <circle cx="-1.25" cy="151.65" r=".55" fill="#fff8e0" opacity=".85"/>
+    <ellipse cx="0" cy="157" rx="9.5" ry="2.1" fill="url(#snowGrad)"/>
+  </g>
+
+  <!-- topper -->
+  <g id="topper" transform="translate(0 8)">
+    <circle id="starGlow" r="13" fill="url(#starHalo)" opacity=".55"/>
+    <g id="rays"></g>
+    <path id="star" d="" fill="url(#starGrad)" stroke="#fff2c8" stroke-width=".25" stroke-linejoin="round"/>
+  </g>
+
+  <!-- snow in front of everything -->
+  <g id="snow" aria-hidden="true"></g>
+</svg>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<p id="caption">
+  <b>The Neuron Tree</b> — a single neuron in December dress. Thirteen tiers of dendrites; every light is a synaptic vesicle, and the firing is never symmetric even where the anatomy is. <br>
+  Tap anywhere to send a wave · <kbd>Space</kbd> finale · <kbd>S</kbd> sound
+</p>
+
+<div id="hud">
+  <button id="bSound" type="button" aria-pressed="false" title="Sound (S)"><span id="sndLabel">♪ off</span></button>
+  <button id="bStar" type="button" title="Finale (Space)">★ finale</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================== scaffolding ============================== */
+var NS='http://www.w3.org/2000/svg';
+var svg=document.getElementById('tree');
+var gBoughsFar=document.getElementById('boughsFar');
+var gBoughsNear=document.getElementById('boughsNear');
+var gLightsFar=document.getElementById('lightsFar');
+var gLightsNear=document.getElementById('lightsNear');
+var gRipples=document.getElementById('ripples');
+var gSparkles=document.getElementById('sparkles');
+var gSnow=document.getElementById('snow');
+var gBgStars=document.getElementById('bgStars');
+var topper=document.getElementById('topper');
+var rays=document.getElementById('rays');
+var starEl=document.getElementById('star');
+var starGlowEl=document.getElementById('starGlow');
+var canvas=document.getElementById('confetti');
+var ctx=canvas.getContext('2d');
+var bSound=document.getElementById('bSound');
+var bStar=document.getElementById('bStar');
+var sndLabel=document.getElementById('sndLabel');
+var RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function el(tag,attrs,parent){
+  var e=document.createElementNS(NS,tag);
+  if(attrs) for(var k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function rnd(a,b){ return a+Math.random()*(b-a); }
+function pick(arr){ return arr[(Math.random()*arr.length)|0]; }
+function rng(seed){
+  var a=seed>>>0;
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+/* ============================== geometry ============================== */
+var APEX_Y=8, SOMA_Y=152.4, GROUND_Y=161.4;
+var NTIER=13, TOP_Y=19.5, BOT_Y=147.0, CONE=0.345;
+/* tier baselines grow geometrically toward the base (ratio 1.19), the way a
+   conifer's whorls do — the top stops looking like a stack of wire hangers */
+var RATIO=(BOT_Y-APEX_Y)/(TOP_Y-APEX_Y);
+var TSTEP=Math.pow(RATIO,1/(NTIER-1));
+var TIERS=[];
+for(var ti=0;ti<NTIER;ti++){
+  var tt=APEX_Y+(TOP_Y-APEX_Y)*Math.pow(TSTEP,ti), HH=CONE*(tt-APEX_Y);
+  TIERS.push({t:tt, a:tt-0.66*HH, half:HH, i:ti});
+}
+
+/* the light grammar: weighted warm, cool colours as accents only */
+var PALETTE=[
+  {c:'#ffd479', w:5.0},   /* gold    — warm */
+  {c:'#ff9a3c', w:3.9},   /* amber   — warm */
+  {c:'#ff4d63', w:2.8},   /* red     — warm */
+  {c:'#8dff9e', w:0.55},  /* lime    — accent */
+  {c:'#55e6ff', w:0.5},   /* cyan    — accent */
+  {c:'#ff7ae0', w:0.32},  /* magenta — rare */
+  {c:'#eef4ff', w:0.22}   /* ice     — rare */
+];
+var TOTW=PALETTE.reduce(function(s,p){return s+p.w;},0);
+function pickColor(r){
+  var s=r()*TOTW;
+  for(var i=0;i<PALETTE.length;i++){ s-=PALETTE[i].w; if(s<=0) return i; }
+  return 0;
+}
+
+function bez(p0,p1,p2,p3,u){
+  var v=1-u, b0=v*v*v, b1=3*v*v*u, b2=3*v*u*u, b3=u*u*u;
+  return [b0*p0[0]+b1*p1[0]+b2*p2[0]+b3*p3[0], b0*p0[1]+b1*p1[1]+b2*p2[1]+b3*p3[1]];
+}
+
+/* ============================== build: lights ============================== */
+var lights=[];
+function makeLight(parent,x,y,baseR,ci,tier,kind,depth){
+  /* kind: 'tip' = bright vesicle at a twig end; 'dot' = dim micro-light on the bough */
+  if(kind==='tip'&&!depth) baseR*=1.28;          /* front vesicles read a little larger */
+  var glow=null;
+  if(kind==='tip'){
+    glow=el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:(baseR*2.2).toFixed(2),fill:'url(#glow-'+ci+')',opacity:'0'},parent);
+  }
+  var cls='core'+(depth?'':(kind==='tip'?' br':' dt'));
+  var core=el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:baseR.toFixed(2),fill:PALETTE[ci].c,class:cls},parent);
+  if(cls.indexOf('br')>=0||cls.indexOf('dt')>=0){
+    core.style.setProperty('--bd',(kind==='tip'?rnd(2.6,5.8):rnd(4,8)).toFixed(2)+'s');
+    core.style.setProperty('--bl',(-rnd(0,6)).toFixed(2)+'s');
+  }
+  var baseO=kind==='dot'?(depth?0.18:0.5):1;
+  if(kind==='dot') core.style.opacity=baseO;
+  var L={x:x,y:y,baseR:baseR,baseO:baseO,ci:ci,tier:tier,kind:kind,depth:!!depth,glow:glow,core:core,v:0,was:false,partner:-1};
+  lights.push(L);
+  return L;
+}
+
+function buildTier(ti){
+  var T=TIERS[ti];
+  var H=T.half, D=T.t-T.a;
+  for(var di=0;di<2;di++){
+    var depth=(di===1);
+    var gB=depth?gBoughsFar:gBoughsNear;
+    var gL=depth?gLightsFar:gLightsNear;
+    var sides=depth?[1,-1]:[-1,1];
+    for(var si=0;si<2;si++){
+      var sd=sides[si];
+      /* geometry: one seeded stream shared by both sides → the twigs mirror exactly.
+         colour:   its own stream per side → the lights never mirror. */
+      var R=rng(1009+ti*131+di*17);
+      var Rc=rng(7919+ti*53+di*29+(sd>0?11:0));
+      var h=H*(depth?0.9:1)*(0.96+0.08*R())*(depth?1:0.86);
+      var A=[sd*0.35, T.a+(depth?-1.2:0.6)];
+      var Tp=[sd*h, T.t+(depth?-0.9:0.4)];
+      /* shallow dome: rises quickly out of the trunk, levels at the tip */
+      var C1=[A[0]+0.33*(Tp[0]-A[0]), A[1]+0.33*(Tp[1]-A[1])-0.15*D];
+      var C2=[A[0]+0.70*(Tp[0]-A[0]), A[1]+0.70*(Tp[1]-A[1])-0.11*D];
+
+      var w=(0.42+0.028*ti)*(depth?0.72:1);
+      var dd='M'+A[0].toFixed(1)+','+A[1].toFixed(1)+
+             'C'+C1[0].toFixed(1)+','+C1[1].toFixed(1)+' '+C2[0].toFixed(1)+','+C2[1].toFixed(1)+' '+Tp[0].toFixed(1)+','+Tp[1].toFixed(1);
+      el('path',{d:dd,fill:'none',stroke:'#1e556e','stroke-width':w.toFixed(2),'stroke-linecap':'round',opacity:depth?'0.5':'0.9'},gB);
+      el('path',{d:dd,fill:'none',stroke:'#78d8f2','stroke-width':(w*0.32).toFixed(2),'stroke-linecap':'round',opacity:depth?'0.1':'0.22'},gB);
+
+      /* the fan of hanging dendritic twigs */
+      var nT=clamp(Math.round(1.5+h*0.55),4,24);
+      var tipScale=0.5+0.42*ti/(NTIER-1);
+      for(var k=0;k<nT;k++){
+        var u=0.10+0.88*((k+0.5+0.3*(R()-0.5))/nT);
+        var P=bez(A,C1,C2,Tp,u), Pn=bez(A,C1,C2,Tp,Math.min(1,u+0.02));
+        var dx=Pn[0]-P[0], dy=Pn[1]-P[1], L=Math.hypot(dx,dy)||1;
+        var tx=dx/L, ty=dy/L;
+        var sgn=(k%2===0)?1:-1;
+        var hang=(sgn>0)?(0.55+0.30*R()):(0.35+0.25*R());   /* more hang than lift */
+        var ang=sgn*hang*sd;
+        var ca=Math.cos(ang), sa=Math.sin(ang);
+        var ddx=tx*ca-ty*sa, ddy=tx*sa+ty*ca;
+        var len=(0.9+h*0.16)*(1-0.35*u)*(0.7+0.5*R());
+        /* keep clear of the snow line and the soma */
+        for(var q0=0;q0<6;q0++){
+          var E0=[P[0]+ddx*len, P[1]+ddy*len];
+          if(E0[1]<155.5 && Math.hypot(E0[0],E0[1]-SOMA_Y)>7.5) break;
+          len*=0.85;
+        }
+        var E=[P[0]+ddx*len, P[1]+ddy*len];
+        var Cc=[P[0]+ddx*len*0.55, P[1]+ddy*len*0.55];
+        el('path',{d:'M'+P[0].toFixed(1)+','+P[1].toFixed(1)+'Q'+Cc[0].toFixed(1)+','+Cc[1].toFixed(1)+' '+E[0].toFixed(1)+','+E[1].toFixed(1),
+                   fill:'none',stroke:'#2a6f86','stroke-width':depth?'0.18':'0.26','stroke-linecap':'round',opacity:depth?'0.26':'0.55'},gB);
+        var tr=tipScale*(0.8+0.4*R());
+        var ci=pickColor(Rc);
+        if(ci>=3) tr*=0.78;            /* cool accents stay small — no confetti cannon */
+        makeLight(gL,E[0],E[1],tr,ci,ti,'tip',depth);
+      }
+
+      /* dim micro-lights strung along the bough itself: depth without glare */
+      var nS=Math.max(1,Math.round(h*0.4));
+      for(var m=0;m<nS;m++){
+        var um=clamp(0.14+0.84*((m+0.5+0.4*(R()-0.5))/nS),0.05,0.98);
+        var q=bez(A,C1,C2,Tp,um);
+        makeLight(gL,q[0],q[1]-0.25,0.19+0.11*R(),(R()<0.6?0:1),ti,'dot',depth);
+      }
+    }
+  }
+}
+for(var ti0=0;ti0<TIERS.length;ti0++) buildTier(ti0);
+
+/* mirror partners: nearest opposite-side bright light among a random sample */
+(function(){
+  var bright=[],i;
+  for(i=0;i<lights.length;i++) if(lights[i].kind==='tip'&&!lights[i].depth) bright.push(lights[i]);
+  var N=bright.length;
+  for(i=0;i<N;i++){
+    var L=bright[i], best=-1, bestD=1e9;
+    for(var k=0;k<12;k++){
+      var M=bright[(Math.random()*N)|0];
+      if(M===L) continue;
+      if(M.x*L.x<0){
+        var d=Math.abs(M.y-L.y)+Math.abs(Math.abs(M.x)-Math.abs(L.x))*0.25+Math.random()*10;
+        if(d<bestD){ bestD=d; best=lights.indexOf(M); }
+      }
+    }
+    L.partner=best;
+  }
+})();
+
+/* ============================== build: sky, snow, sparkles, topper ============================== */
+(function(){
+  var R=rng(987654321);
+  /* crisp background stars */
+  for(var i=0;i<150;i++){
+    var x=-58+R()*116, y=-4+R()*152, r=0.07+R()*0.15;
+    var o=(0.35+R()*0.6).toFixed(2);
+    var c=el('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:r.toFixed(2),class:'bstar'},gBgStars);
+    c.style.setProperty('--tw',(2.4+R()*5).toFixed(1)+'s');
+    c.style.setProperty('--td',(-R()*7).toFixed(1)+'s');
+    c.style.setProperty('--o',o);
+  }
+  /* snow */
+  var nf=RM?0:60;
+  for(var s=0;s<nf;s++){
+    var fx=(-62+R()*124).toFixed(1), fr=(0.18+R()*0.45).toFixed(2);
+    var f=el('circle',{cx:fx,cy:'0',r:fr,class:'flake'},gSnow);
+    f.style.setProperty('--dur',(9+R()*10).toFixed(1)+'s');
+    f.style.setProperty('--del',(-R()*19).toFixed(1)+'s');
+    f.style.setProperty('--dx',((R()*2-1)*8).toFixed(1)+'px');
+    f.style.setProperty('--o',(0.25+R()*0.45).toFixed(2));
+  }
+})();
+
+var sparkles=[];
+(function(){
+  var R=rng(5150);
+  for(var i=0;i<58;i++){
+    var y=13+R()*142;
+    var half=Math.max(3,(y-6)*0.30);
+    var x=(R()*2-1)*half*1.0;
+    var s=0.30+R()*0.45;
+    var fill=R()<0.55?'#ffffff':'#ffe9b0';
+    var e=el('path',{d:'M0,-1 L0.17,-0.17 L1,0 L0.17,0.17 L0,1 L-0.17,0.17 L-1,0 L-0.17,-0.17 Z',fill:fill,opacity:'0'},gSparkles);
+    sparkles.push({x:x,y:y,s:s,e:e,phase:R()*6.283,sp:0.5+R()*1.7,v:0});
+  }
+})();
+
+(function(){
+  /* five-point topper */
+  var R0=4.8, r0=1.95, d='';
+  for(var i=0;i<10;i++){
+    var a=-Math.PI/2+i*Math.PI/5, rr=(i%2)?r0:R0;
+    d+=(i?'L':'M')+(Math.cos(a)*rr).toFixed(2)+','+(Math.sin(a)*rr).toFixed(2);
+  }
+  starEl.setAttribute('d',d+'Z');
+  for(var k=0;k<18;k++){
+    var ang=k/18*Math.PI*2;
+    var r1=4.5, r2=r1+(k%2?2.9:1.0);
+    el('line',{x1:(Math.cos(ang)*r1).toFixed(2),y1:(Math.sin(ang)*r1).toFixed(2),
+               x2:(Math.cos(ang)*r2).toFixed(2),y2:(Math.sin(ang)*r2).toFixed(2),
+               stroke:'#ffe6a6','stroke-width':(k%2?0.2:0.3),'stroke-linecap':'round',opacity:k%2?0.35:0.6},rays);
+  }
+})();
+
+/* ============================== audio ============================== */
+var actx=null, master=null, soundOn=false, lastSnd=0;
+var SCALE=[0,2,4,7,9];
+function audioInit(){
+  if(actx) return true;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return false;
+  try{ actx=new AC(); }catch(e){ return false; }
+  master=actx.createGain(); master.gain.value=0.10; master.connect(actx.destination);
+  return true;
+}
+function freqFor(y){
+  var f=clamp((GROUND_Y-y)/(GROUND_Y-APEX_Y),0,1);
+  var n=Math.floor(f*18);
+  var oct=Math.floor(n/5), idx=n%5;
+  return 130.81*Math.pow(2,(oct*12+SCALE[idx])/12);
+}
+function voice(f,pan,vel,dur){
+  if(!soundOn||!actx) return;
+  if(actx.state==='suspended'){ try{ actx.resume(); }catch(e){} }
+  var t=actx.currentTime+0.004, d=dur||1.1;
+  var g=actx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.02,0.9*vel),t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  var o=actx.createOscillator(); o.type='sine'; o.frequency.value=f; o.connect(g);
+  var g2=actx.createGain();
+  g2.gain.setValueAtTime(0.0001,t);
+  g2.gain.exponentialRampToValueAtTime(Math.max(0.01,0.2*vel),t+0.006);
+  g2.gain.exponentialRampToValueAtTime(0.0001,t+d*0.4);
+  var o2=actx.createOscillator(); o2.type='triangle'; o2.frequency.value=f*2.004; o2.connect(g2);
+  if(actx.createStereoPanner){
+    var p=actx.createStereoPanner(); p.pan.value=clamp(pan||0,-0.9,0.9);
+    g.connect(p); g2.connect(p); p.connect(master);
+  } else { g.connect(master); g2.connect(master); }
+  o.start(t); o2.start(t); o.stop(t+d+0.05); o2.stop(t+d*0.5+0.05);
+  o.onended=function(){ try{ g.disconnect(); g2.disconnect(); }catch(e){} };
+}
+function setSound(on){
+  soundOn=!!on;
+  bSound.setAttribute('aria-pressed',soundOn?'true':'false');
+  sndLabel.textContent=soundOn?'♪ on':'♪ off';
+  if(soundOn){ if(audioInit()){ if(actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } voice(659.25,0,0.5,0.7); } }
+}
+
+/* ============================== dynamics ============================== */
+var Q=[];
+function later(ms,fn){ Q.push({t:performance.now()+ms,f:fn}); }
+/* boost a specific light later — parameters keep each closure's binding private */
+function laterBoost(ms,L,pw){ Q.push({t:performance.now()+ms,f:function(){ L.v=Math.min(1.9,L.v+pw); }}); }
+
+function applyLight(L){
+  var v=L.v;
+  if(v>0.03){
+    L.was=true;
+    var g=L.kind==='dot'?0.5:1;               /* micro-dots flash softly */
+    L.core.setAttribute('r',(L.baseR*(1+0.75*Math.min(v,1.5)*g)).toFixed(2));
+    if(L.kind==='dot') L.core.style.opacity=Math.min(0.85,0.30+0.40*v).toFixed(2);
+    if(L.glow){
+      L.glow.setAttribute('r',(L.baseR*(2.2+1.7*v)).toFixed(2));
+      L.glow.setAttribute('opacity',Math.min(0.95,0.70*Math.min(v,1.4)).toFixed(3));
+    }
+  } else if(L.was){
+    L.was=false; L.v=0;
+    L.core.setAttribute('r',L.baseR.toFixed(2));
+    if(L.kind==='dot') L.core.style.opacity=L.baseO;
+    if(L.glow) L.glow.setAttribute('opacity','0');
+  }
+}
+
+function trigger(L,power,sndP){
+  L.v=Math.min(1.9,L.v+power);
+  applyLight(L);
+  var now=performance.now();
+  if(now-lastSnd>45&&Math.random()<(sndP===undefined?0.5:sndP)){
+    lastSnd=now; voice(freqFor(L.y),L.x/55,0.55+0.35*Math.min(1,power),1.0);
+  }
+  if(L.partner>=0&&Math.random()<0.62){
+    var P=lights[L.partner];
+    var d=50+Math.abs(L.x-P.x)*5+Math.random()*190;
+    var pw=power*0.7;
+    later(d,function(){ P.v=Math.min(1.9,P.v+pw); });
+  }
+}
+
+function wave(x0,y0,speed,power,prob){
+  for(var i=0;i<lights.length;i++){
+    var L=lights[i];
+    if(Math.random()>prob) continue;
+    var d=Math.hypot((L.x-x0)*0.9,L.y-y0);
+    laterBoost(d/speed,L,power);
+  }
+}
+
+function sweep(){
+  var mode=Math.random();
+  if(mode<0.32){                                   /* a wave from a random point in the tree */
+    var y=rnd(30,150), half=Math.max(4,(y-6)*0.34);
+    wave(rnd(-half,half),y,0.26,1.15,0.8);
+  } else if(mode<0.62){                            /* rain, from the star downward */
+    for(var i=0;i<lights.length;i++){
+      var L=lights[i];
+      if(L.kind==='dot') continue;
+      if(Math.random()<0.55){
+        laterBoost((L.y-6)*5.2+rnd(0,90),L,1.1);
+      }
+    }
+  } else {                                         /* a runner along a single tier, trunk → tip */
+    var t=(Math.random()*TIERS.length)|0, side=Math.random()<0.5?-1:1;
+    for(var k=0;k<lights.length;k++){
+      var M=lights[k];
+      if(M.tier===t&&M.x*side>0&&Math.random()<0.8){
+        laterBoost(Math.abs(M.x)*16+rnd(0,50),M,1.2);
+      }
+    }
+  }
+}
+
+/* ripples on tap */
+var ripples=[];
+function ripple(x,y){
+  var e=el('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:'0',fill:'none',stroke:'#bfe9ff','stroke-width':0.45,opacity:'0'},gRipples);
+  ripples.push({x:x,y:y,r:0,life:1,e:e});
+}
+
+/* ============================== confetti ============================== */
+var parts=[], confDirty=false, W=1, H=1;
+var CONF_COLS=['#ffd479','#ff9a3c','#ff4d63','#8dff9e','#55e6ff','#ff7ae0','#eef4ff','#ffffff'];
+function sizeCanvas(){
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth; H=window.innerHeight;
+  canvas.width=Math.max(1,Math.round(W*dpr));
+  canvas.height=Math.max(1,Math.round(H*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+sizeCanvas();
+window.addEventListener('resize',sizeCanvas);
+
+function toScreen(x,y){
+  var m=svg.getScreenCTM();
+  if(!m) return {x:window.innerWidth/2,y:window.innerHeight/2};
+  var p=svg.createSVGPoint(); p.x=x; p.y=y;
+  var q=p.matrixTransform(m);
+  return {x:q.x,y:q.y};
+}
+function launchConfetti(n,cx,cy,v0,v1){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2, sp=rnd(v0,v1);
+    parts.push({
+      x:cx+rnd(-6,6), y:cy+rnd(-5,5),
+      vx:Math.cos(a)*sp*rnd(0.35,1)+rnd(-30,30),
+      vy:Math.sin(a)*sp*rnd(0.35,1)-rnd(20,140),
+      rot:rnd(0,6.28), vr:rnd(-7,7),
+      w:rnd(4,9), h:rnd(3,6),
+      col:pick(CONF_COLS), shape:Math.random()<0.3?1:0,
+      ttl:rnd(2.4,4.6), life:0, trail:Math.random()<0.4
+    });
+  }
+  confDirty=true;
+}
+function drawConfetti(dt){
+  if(!parts.length){
+    if(confDirty){ ctx.clearRect(0,0,W,H); confDirty=false; }
+    return;
+  }
+  ctx.clearRect(0,0,W,H);
+  var dragX=Math.exp(-1.0*dt), dragY=Math.exp(-0.45*dt);
+  for(var i=parts.length-1;i>=0;i--){
+    var p=parts[i];
+    p.life+=dt;
+    if(p.life>p.ttl||p.y>H+60){ parts.splice(i,1); continue; }
+    p.vy+=420*dt; p.vx*=dragX; p.vy*=dragY;
+    var a=1;
+    if(p.life>p.ttl-0.8) a=Math.max(0,(p.ttl-p.life)/0.8);
+    var px0=p.x, py0=p.y;
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
+    if(p.trail){
+      ctx.globalAlpha=0.38*a;
+      ctx.strokeStyle=p.col; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(px0,py0); ctx.lineTo(p.x,p.y); ctx.stroke();
+    }
+    ctx.globalAlpha=a;
+    ctx.fillStyle=p.col;
+    ctx.save();
+    ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    if(p.shape){ ctx.beginPath(); ctx.arc(0,0,p.w*0.4,0,6.2832); ctx.fill(); }
+    else { ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); }
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  confDirty=true;
+}
+
+/* ============================== the finale ============================== */
+var finaleAt=-1e9;
+function finale(){
+  var now=performance.now();
+  if(now-finaleAt<1800) return;
+  finaleAt=now;
+  starPulse.v=1.8;
+
+  /* cascade from the star down to the snow */
+  for(var i=0;i<lights.length;i++){
+    var L=lights[i];
+    if(L.kind==='dot') continue;
+    laterBoost((L.y-6)*4.5+rnd(0,120),L,1.6);
+  }
+  /* then waves climbing back up */
+  later(1700,function(){ wave(-46,130,0.22,1.3,0.55); });
+  later(2100,function(){ wave(46,130,0.22,1.3,0.55); });
+  later(2500,function(){ wave(0,156,0.20,1.4,0.4); });
+  later(3200,function(){ wave(0,70,0.24,1.2,0.35); });
+
+  /* sparkle bursts */
+  for(var b=0;b<7;b++){
+    later(200+b*330,function(){
+      for(var k=0;k<5;k++) pick(sparkles).v=rnd(0.7,1.3);
+    });
+  }
+  /* confetti from the topper, ripples at the star and the ground */
+  if(!RM){
+    var s=toScreen(0,8);
+    launchConfetti(160,s.x,s.y,140,640);
+  }
+  ripple(0,8);
+  ripple(0,158);
+
+  /* a little arpeggio, if sound is on */
+  if(soundOn){
+    var steps=[0,2,4,7,9,12,14,16,19,21,24,26,28,31];
+    for(var a=0;a<steps.length;a++){
+      (function(idx){
+        later(120+idx*78,function(){
+          voice(130.81*Math.pow(2,steps[idx]/12),-0.6+idx*0.09,0.5,0.9);
+        });
+      })(a);
+    }
+  }
+}
+
+/* ============================== input ============================== */
+var pt=svg.createSVGPoint();
+function toSvg(e){
+  var m=svg.getScreenCTM();
+  if(!m) return null;
+  pt.x=e.clientX; pt.y=e.clientY;
+  return pt.matrixTransform(m.inverse());
+}
+svg.addEventListener('pointerdown',function(e){
+  if(e.button!==undefined&&e.button!==0) return;
+  var p=toSvg(e); if(!p) return;
+  ripple(p.x,p.y);
+  wave(p.x,p.y,0.34,1.25,1);
+  if(starPulse.v<0.8) starPulse.v=0.8;
+  if(!RM){
+    var s=toScreen(p.x,p.y);
+    launchConfetti(18,s.x,s.y,90,330);
+  }
+});
+bSound.addEventListener('click',function(){ setSound(!soundOn); });
+bStar.addEventListener('click',function(){ finale(); });
+window.addEventListener('keydown',function(e){
+  var t=e.target;
+  if(t&&t.tagName==='BUTTON'&&(e.code==='Space'||e.key===' ')) return;  /* let the button handle its own Space */
+  if(e.code==='Space'||e.key===' '){ e.preventDefault(); finale(); }
+  else if(e.key==='s'||e.key==='S'){ setSound(!soundOn); }
+});
+
+/* ============================== main loop ============================== */
+var starPulse={v:0};
+var last=performance.now(), t0=last, T=0;
+var nextSpark=0.6, nextSweep=3.2, autoFinale=false;
+
+function frame(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now; T=(now-t0)/1000;
+
+  /* due scheduled events */
+  for(var i=Q.length-1;i>=0;i--){
+    if(Q[i].t<=now){ var f=Q[i].f; Q.splice(i,1); f(); }
+  }
+
+  /* stochastic sparks */
+  if(!RM&&T>nextSpark){
+    nextSpark=T+rnd(0.05,0.28);
+    trigger(pick(lights),rnd(0.8,1.4),0.5);
+  }
+  /* periodic sweeps */
+  if(T>nextSweep){ nextSweep=T+rnd(6,12); sweep(); }
+  /* one automatic finale, about twelve seconds in */
+  if(!autoFinale&&T>12&&!RM){ autoFinale=true; finale(); }
+
+  /* decay flashes (only the active lights are touched) */
+  var k=Math.exp(-5.2*dt);
+  for(var li=0;li<lights.length;li++){
+    var L=lights[li];
+    if(L.v>0.0005){ L.v*=k; applyLight(L); }
+  }
+
+  /* star topper */
+  var pk=Math.exp(-2.4*dt);
+  starPulse.v*=pk;
+  var sk=1+0.05*Math.sin(T*1.9)+0.5*starPulse.v;
+  topper.setAttribute('transform','translate(0 8) scale('+sk.toFixed(3)+')');
+  rays.setAttribute('transform','rotate('+(T*9%360).toFixed(1)+')');
+  rays.setAttribute('opacity',(0.6+0.35*Math.min(1,starPulse.v)).toFixed(2));
+  starGlowEl.setAttribute('opacity',(0.5+0.12*Math.sin(T*1.9)+0.4*Math.min(1,starPulse.v)).toFixed(2));
+
+  /* sparkles */
+  for(var si=0;si<sparkles.length;si++){
+    var S=sparkles[si];
+    var p=Math.sin(T*S.sp+S.phase); if(p<0) p=0;
+    var p3=p*p*p;
+    S.v*=pk;
+    var sc=S.s*(0.5+0.95*p3+2.4*S.v);
+    S.e.setAttribute('transform','translate('+S.x.toFixed(1)+' '+S.y.toFixed(1)+') scale('+sc.toFixed(2)+')');
+    S.e.setAttribute('opacity',Math.min(0.9,0.03+0.5*p3+0.85*S.v).toFixed(2));
+  }
+
+  /* ripples */
+  for(var ri=ripples.length-1;ri>=0;ri--){
+    var Rp=ripples[ri];
+    Rp.r+=46*dt; Rp.life-=dt*1.15;
+    if(Rp.life<=0){ if(Rp.e.parentNode) Rp.e.parentNode.removeChild(Rp.e); ripples.splice(ri,1); continue; }
+    Rp.e.setAttribute('r',Rp.r.toFixed(2));
+    Rp.e.setAttribute('opacity',(0.55*Math.pow(Rp.life,1.7)).toFixed(3));
+  }
+
+  drawConfetti(dt);
+  requestAnimationFrame(frame);
+}
+
+/* intro: the tree wakes from the roots upward */
+later(350,function(){
+  for(var i=0;i<lights.length;i++){
+    var L=lights[i];
+    laterBoost((GROUND_Y-L.y)*6.2+Math.abs(L.x)*2+rnd(0,160),L,1.5+rnd(0,0.4));
+  }
+});
+later(1500,function(){ starPulse.v=1.0; });
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
