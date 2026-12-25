@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Playable Snake implementations from the Hashereware Lab local model evaluation collection.">
+  <title>Snake Gallery · Hashereware Lab</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: dark; --bg: #10171a; --panel: #172225; --line: #304244; --text: #e5efeb; --muted: #aabfba; --mint: #8bd5b9; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
+    a { color: inherit; }
+    main, nav, footer { max-width: 1080px; margin: auto; padding: 24px; }
+    nav { display:flex; justify-content:space-between; align-items:center; gap:16px; border-bottom:1px solid #2d3e40; }
+    nav a { text-decoration:none; }
+    .brand { font-weight:700; letter-spacing:.04em; }
+    nav a:hover, nav a:focus-visible { color:var(--mint); }
+    .eyebrow { font:12px monospace; letter-spacing:.16em; color:var(--mint); text-transform:uppercase; }
+    header { padding:48px 0 28px; }
+    h1 { font-size:clamp(2.4rem,6.6vw,4.7rem); line-height:1.04; letter-spacing:-.06em; margin:16px 0; }
+    header p { color:var(--muted); font-size:1.1rem; max-width:720px; margin:12px 0; }
+    .prompt { margin:24px 0 0; padding:15px 20px; border-left:3px solid var(--mint); background:#20312f; border-radius:4px 10px 10px 4px; }
+    .prompt span { display:block; font-size:.78rem; color:var(--mint); font-weight:600; }
+    .prompt blockquote { margin:5px 0 0; font-size:1rem; white-space:pre-line; }
+    .prompt details { border-top:1px solid #3c5a51; margin-top:12px; padding-top:12px; }
+    .prompt summary { color:var(--mint); font-weight:600; cursor:pointer; font-size:.9rem; }
+    .prompt summary:focus-visible { outline:2px solid var(--mint); outline-offset:3px; }
+    .exhibition { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+    .works { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .model {
+      appearance:none; width:100%; min-width:0; text-align:left; font:inherit; color:var(--text); cursor:pointer;
+      border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:18px;
+      display:flex; flex-direction:column; align-items:flex-start; transition:background .15s, border-color .15s;
+    }
+    .model:hover { background:#20312f; border-color:#568877; }
+    .model[aria-pressed="true"] { background:#274c40; border-color:var(--mint); box-shadow:inset 0 0 0 1px var(--mint); }
+    .model-name { color:var(--muted); font-size:.82rem; font-weight:600; line-height:1.4; }
+    .quant { font:11px/1.4 monospace; color:var(--mint); display:inline-block; margin-top:5px; }
+    .model-name { color:var(--text); font-size:.96rem; font-weight:700; line-height:1.35; }
+    .hardware { color:var(--muted); font-size:.78rem; font-weight:600; }
+    .model[aria-pressed="true"] .hardware { color:#d5e9e1; }
+    .model[aria-pressed="true"] .model-name { color:#e5efeb; }
+    .selected { margin-top:auto; padding-top:8px; font-size:.82rem; font-weight:700; color:#b4e9d4; visibility:hidden; }
+    .model[aria-pressed="true"] .selected { visibility:visible; }
+    .full { color:var(--mint); font:600 13px/1.4 system-ui,sans-serif; text-decoration:none; padding:7px 0; }
+    .full:hover { text-decoration:underline; }
+    a:focus-visible, button:focus-visible { outline:2px solid var(--mint); outline-offset:3px; }
+    .viewer { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; min-width:0; }
+    .viewer-head { padding:20px 24px; background:#274c40; border-bottom:1px solid #568877; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    .viewer-head h2 { margin:0; font-size:clamp(1.35rem,3vw,1.9rem); line-height:1.25; color:#e5efeb; letter-spacing:-.025em; }
+    .viewer-head small { display:block; margin-top:5px; font-size:.9rem; color:#d5e9e1; }
+    .viewer-head .full { color:#b4e9d4; }
+    .viewer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    .viewer-note { line-height:1.5; }
+    iframe { display:block; border:0; width:100%; height:clamp(660px,80vh,860px); background:#070b13; }
+    .viewer-note { padding:12px 18px; color:var(--muted); margin:0; font-size:.8rem; }
+    .note { color:var(--muted); font-size:14px; margin:18px 0 0; }
+    footer { color:#9eb3ad; font-size:13px; border-top:1px solid var(--line); margin-top:40px; }
+    @media (max-width:760px) {
+      main, nav, footer { padding:18px; }
+      header { padding:32px 0 24px; }
+      .works { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      iframe { height:660px; }
+    }
+    @media (max-width:480px) {
+      .works { grid-template-columns:1fr; }
+      nav { flex-direction:column; align-items:flex-start; gap:6px; }
+      iframe { height:610px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="../#lab">HASHEREWARE LAB</a>
+    <a href="../#gallery">← AI Gallery</a>
+  </nav>
+  <main>
+    <header>
+      <div class="eyebrow">Exhibition / Coding task</div>
+      <h1>Snake Gallery<span style="color:#8bd5b9">.</span></h1>
+      <p>Compare the final implementations of the Snake task from nine locally hosted model configurations. The task consists of an initial implementation request and a follow-up review and testing request.</p>
+      <div class="prompt">
+        <span>Prompt 1 — Implementation</span>
+        <blockquote>Please implement a playable Snake game in JavaScript. The game should run in a modern web browser. Deliver it as a single, self-contained HTML file, including any necessary JavaScript and CSS.</blockquote>
+        <details>
+          <summary>Prompt 2 — Review and testing</summary>
+          <blockquote>Please review the Snake game you delivered.
+Examine the complete game lifecycle, including snake movement, collisions, food placement, scoring, game over, and restarting. Also examine any additional features you implemented, such as high-score persistence, victory conditions, or pause.
+Design and execute tests for these behaviors using the tools available to you. Identify and fix any defects you discover, then rerun the relevant tests.
+Report what you tested, what you fixed, and which behaviors remain unverified.</blockquote>
+        </details>
+      </div>
+    </header>
+    <section class="exhibition" aria-label="Snake exhibits">
+      <div id="models" class="works" role="group" aria-label="Select a Snake implementation">
+        <button class="model" type="button" aria-pressed="true" aria-controls="viewer" data-name="DeepSeek V4.1 Flash · 1214" data-quant="Native MXFP4 / FP8 / BF16" data-hw="2 × Spark" data-src="../works/DeepSeek-V4.1-Flash-1214/snake/snake2.html">
+          <span class="hardware">2 × Spark</span>
+          <span class="model-name">DeepSeek V4.1 Flash · 1214</span>
+          <span class="quant">Native MXFP4 / FP8 / BF16</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Qwen4 35B A3B" data-quant="FP8" data-hw="Spark" data-src="../works/Qwen4-35B-A3B-FP8/snake/snake.html">
+          <span class="hardware">Spark</span>
+          <span class="model-name">Qwen4 35B A3B</span>
+          <span class="quant">FP8</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Qwen3.8 27B" data-quant="Q8_0" data-hw="Spark" data-src="../works/Qwen3.8-27B-Q8_0/snake/snake.html">
+          <span class="hardware">Spark</span>
+          <span class="model-name">Qwen3.8 27B</span>
+          <span class="quant">Q8_0</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Qwen3.8 Flash Next" data-quant="NVFP4" data-hw="Spark" data-src="../works/Qwen3.8-Flash-Next/snake/snake1.html">
+          <span class="hardware">Spark</span>
+          <span class="model-name">Qwen3.8 Flash Next</span>
+          <span class="quant">NVFP4</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Meta Llama 3.1 8B Instruct · 128k" data-quant="F16" data-hw="Laptop" data-src="../works/Meta-Llama-3.1-8B-Instruct-128k-f16/snake/snake.html">
+          <span class="hardware">Laptop</span>
+          <span class="model-name">Meta Llama 3.1 8B Instruct · 128k</span>
+          <span class="quant">F16</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Inkling-2-Mini" data-quant="IQ4_NL" data-hw="Laptop" data-src="../works/Inkling-2-Mini-IQ4_NL/set2/snake/snake4.html">
+          <span class="hardware">Laptop</span>
+          <span class="model-name">Inkling-2-Mini</span>
+          <span class="quant">IQ4_NL</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Qwen2.5 Coder 14B Instruct · abliterated" data-quant="Q3_K_M" data-hw="Laptop" data-src="../works/Qwen2.5-Coder-14B-Instruct-abliterated-Q3_K_M/snake/snake.html">
+          <span class="hardware">Laptop</span>
+          <span class="model-name">Qwen2.5 Coder 14B Instruct · abliterated</span>
+          <span class="quant">Q3_K_M</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Meta Llama 3.1 8B Instruct · 128k" data-quant="Q4_0" data-hw="Laptop" data-src="../works/Meta-Llama-3.1-8B-Instruct-128k-Q4_0/snake/snake.html">
+          <span class="hardware">Laptop</span>
+          <span class="model-name">Meta Llama 3.1 8B Instruct · 128k</span>
+          <span class="quant">Q4_0</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="Nemotron 3.5 Bolt E4B" data-quant="Q4_K_M" data-hw="Laptop" data-src="../works/Nemotron-3.5-Bolt-E4B-Q4_K_M/snake/snake.html">
+          <span class="hardware">Laptop</span>
+          <span class="model-name">Nemotron 3.5 Bolt E4B</span>
+          <span class="quant">Q4_K_M</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+      </div>
+      <section id="viewer" class="viewer" aria-label="Playable game">
+        <div class="viewer-head">
+          <div>
+            <h2 id="preview-title" aria-live="polite">DeepSeek V4.1 Flash · 1214</h2>
+            <small id="preview-model">Native MXFP4 / FP8 / BF16 · 2 × Spark</small>
+          </div>
+          <div class="viewer-actions">
+            <a class="full" href="#models">Choose model ↑</a>
+            <a id="open-preview" class="full" href="../works/DeepSeek-V4.1-Flash-1214/snake/snake2.html" target="_blank" rel="noopener noreferrer">Open standalone ↗</a>
+          </div>
+        </div>
+        <p class="viewer-note">Click inside the game to give it keyboard focus. Use its own controls to play and restart.</p>
+        <iframe id="preview" title="Snake — DeepSeek V4.1 Flash · 1214" sandbox="allow-scripts allow-same-origin allow-modals" src="../works/DeepSeek-V4.1-Flash-1214/snake/snake2.html"></iframe>
+      </section>
+    </section>
+    <p class="note">Original model outputs are preserved. Implementations and verification conditions differ; this is an exhibit of artifacts, not a standardized performance ranking. Some games use the same browser storage keys, so stored high scores may be shared.</p>
+  </main>
+  <footer>Hashereware Lab · <a href="../#gallery">Back to AI Gallery</a></footer>
+  <script>
+    (() => {
+      const buttons = [...document.querySelectorAll('button[data-src]')];
+      const preview = document.getElementById('preview');
+      const title = document.getElementById('preview-title');
+      const model = document.getElementById('preview-model');
+      const full = document.getElementById('open-preview');
+      const viewer = document.getElementById('viewer');
+      buttons.forEach(button => button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') !== 'true') {
+          buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+          preview.title = 'Snake — ' + button.dataset.name;
+          title.textContent = button.dataset.name;
+          model.textContent = button.dataset.quant + ' · ' + button.dataset.hw;
+          full.href = button.dataset.src;
+          preview.src = button.dataset.src;
+        }
+        viewer.scrollIntoView({block: 'start'});
+      }));
+    })();
+  </script>
+</body>
+</html>
