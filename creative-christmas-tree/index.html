@@ -22,15 +22,15 @@
     .prompt { margin:24px 0 0; padding:15px 20px; border-left:3px solid var(--mint); background:#20312f; border-radius:4px 10px 10px 4px; }
     .prompt span { display:block; font-size:.78rem; color:var(--mint); font-weight:600; }
     .prompt blockquote { margin:5px 0 0; font-size:1rem; }
-    .exhibition { display:grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.65fr); align-items:start; gap:18px; }
-    .works { display:grid; gap:12px; }
-    .model { border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:18px; }
+    .exhibition { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+    .works { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .model { border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:18px; display:flex; flex-direction:column; }
     .model:has(button[aria-pressed="true"]) { border-color:#568877; }
     .model-name { color:var(--muted); font-size:.82rem; font-weight:600; line-height:1.4; }
     .quant { font:11px/1.4 monospace; color:var(--mint); display:inline-block; margin-top:5px; }
     h2 { font-size:1.05rem; line-height:1.35; letter-spacing:-.015em; margin:12px 0 6px; }
     .model p { color:var(--muted); font-size:.88rem; line-height:1.55; margin:0 0 14px; }
-    .actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+    .actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:auto; }
     button, .full { font:600 13px/1.4 system-ui,sans-serif; text-decoration:none; border-radius:6px; }
     button { padding:7px 12px; background:#243a36; border:1px solid #3c5a51; color:var(--text); cursor:pointer; }
     button:hover, button[aria-pressed="true"] { background:var(--mint); border-color:var(--mint); color:#10171a; }
@@ -41,14 +41,14 @@
     .viewer-head { padding:16px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
     .viewer-head h2 { margin:0; font-size:1.1rem; }
     .viewer-head small { color:var(--muted); }
-    iframe { display:block; border:0; width:100%; height:clamp(580px,72vh,800px); background:#070b13; }
+    iframe { display:block; border:0; width:100%; height:clamp(720px,85vh,960px); background:#070b13; }
     .viewer-note { padding:12px 18px; color:var(--muted); margin:0; font-size:.8rem; }
     .note { color:var(--muted); font-size:14px; margin:18px 0 0; }
     footer { color:#9eb3ad; font-size:13px; border-top:1px solid var(--line); margin-top:40px; }
     @media (max-width:760px) {
       main, nav, footer { padding:18px; }
       header { padding:32px 0 24px; }
-      .exhibition { grid-template-columns:1fr; }
+      .works { grid-template-columns:1fr; }
       iframe { height:660px; }
     }
     @media (max-width:400px) {
@@ -66,7 +66,7 @@
     <header>
       <div class="eyebrow">Exhibition / December 2026</div>
       <h1>Creative Christmas Tree<span style="color:#8bd5b9">.</span></h1>
-      <p>One prompt, three interpretations. Each model chose its own concept, visual language and implementation.</p>
+      <p>One prompt, three interpretations. Each model chose its own concept, visual language and implementation. Some artifacts were refined through open-ended follow-up prompts such as “please refine it”, without prescribing the desired outcome.</p>
       <div class="prompt">
         <span>The prompt</span>
         <blockquote>Please create the most creative Christmas Tree you can think of, and save it as a self-contained HTML.</blockquote>
@@ -77,20 +77,20 @@
         <article class="model">
           <div class="model-name">DeepSeek V4.1 Flash · 1214</div>
           <div class="quant">Native MXFP4 / FP8 / BF16</div>
-          <h2>The Neuron Tree — v4</h2>
+          <h2>Neuron Tree</h2>
           <p>Neural-inspired branches and stochastic lights; activate a light and watch signals travel through a mirrored network.</p>
           <div class="actions">
-            <button type="button" aria-pressed="true" aria-controls="viewer" data-name="The Neuron Tree — v4" data-src="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html">Preview</button>
+            <button type="button" aria-pressed="true" aria-controls="viewer" data-name="Neuron Tree" data-src="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html">Preview</button>
             <a class="full" href="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">Open standalone HTML ↗</a>
           </div>
         </article>
         <article class="model">
           <div class="model-name">Qwen3.8 Flash Next</div>
           <div class="quant">NVFP4</div>
-          <h2>XMAS-TERM 1.84 :: TREE.EXE</h2>
+          <h2>XMAS-TERM :: TREE.EXE</h2>
           <p>A retro phosphor terminal boots and grows a tree from glyphs, with CRT effects, drifting snow and a moving star.</p>
           <div class="actions">
-            <button type="button" aria-pressed="false" aria-controls="viewer" data-name="XMAS-TERM 1.84 :: TREE.EXE" data-src="../works/Qwen3.8-Flash-Next/chrismas_tree/christmas-tree-terminal.html">Preview</button>
+            <button type="button" aria-pressed="false" aria-controls="viewer" data-name="XMAS-TERM :: TREE.EXE" data-src="../works/Qwen3.8-Flash-Next/chrismas_tree/christmas-tree-terminal.html">Preview</button>
             <a class="full" href="../works/Qwen3.8-Flash-Next/chrismas_tree/christmas-tree-terminal.html" target="_blank" rel="noopener noreferrer">Open standalone HTML ↗</a>
           </div>
         </article>
@@ -109,15 +109,15 @@
         <div class="viewer-head">
           <div>
             <small>Interactive preview</small>
-            <h2 id="preview-title" aria-live="polite">The Neuron Tree — v4</h2>
+            <h2 id="preview-title" aria-live="polite">Neuron Tree</h2>
           </div>
           <a id="open-preview" class="full" href="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">Open standalone ↗</a>
         </div>
-        <iframe id="preview" title="The Neuron Tree — v4" sandbox="allow-scripts" src="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html"></iframe>
+        <iframe id="preview" title="Neuron Tree" sandbox="allow-scripts" src="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html"></iframe>
         <p class="viewer-note">Only the selected tree runs here. For its full layout and controls, open the standalone version.</p>
       </section>
     </section>
-    <p class="note">These are the exhibited versions, including refinements after the initial prompt. This is a creative showcase, not a controlled benchmark or a ranking.</p>
+    <p class="note">Only the final results are displayed. This is a creative showcase, not a controlled benchmark or a ranking.</p>
   </main>
   <footer>Hashereware Lab · <a href="../#gallery">Back to AI Gallery</a></footer>
   <script>
@@ -135,9 +135,7 @@
           full.href = button.dataset.src;
           preview.src = button.dataset.src;
         }
-        if (matchMedia('(max-width: 760px)').matches) {
-          viewer.scrollIntoView({block: 'start'});
-        }
+        viewer.scrollIntoView({block: 'start'});
       }));
     })();
   </script>
