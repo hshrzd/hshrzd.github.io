@@ -5,44 +5,60 @@
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>AI Gallery · Hashereware Lab</title>
         <style>
-            .hardware {
-                margin: 0 0 12px;
-                padding: 10px 12px;
-                background: #1c292d;
+            .hardware-group {
+                margin-top: 24px;
+                padding: 18px;
                 border: 1px solid #304244;
-                border-radius: 8px;
-                font-size: 13px;
+                border-radius: 16px;
+                background: #131d20;
             }
-            .hardware .machine-tag {
-                display: inline-flex;
-                align-items: center;
-                gap: 7px;
-                color: #b9e8d7;
-                font-weight: 700;
-                font-size: 13px;
-                margin-bottom: 6px;
-            }
-            .hardware .spec {
+            .hardware-heading {
                 display: flex;
                 align-items: center;
-                gap: 8px;
-                margin: 3px 0;
-                color: #d4e5df;
+                gap: 16px;
+                padding: 2px 6px 16px;
+                border-bottom: 1px solid #304244;
             }
-            .hardware small {
-                display: block;
-                color: #aabfba;
-                font-size: 11px;
+            .hardware-logo {
+                flex: 0 0 64px;
+                height: 64px;
+                display: grid;
+                place-items: center;
+                border-radius: 12px;
+                color: #b9e8d7;
+                background: #20312f;
+                border: 1px solid #3c5a51;
             }
-            .hardware svg {
-                width: 17px;
-                height: 17px;
-                flex-shrink: 0;
+            .hardware-logo svg {
+                width: 44px;
+                height: 44px;
                 stroke: currentColor;
                 fill: none;
-                stroke-width: 1.6;
+                stroke-width: 1.8;
                 stroke-linecap: round;
                 stroke-linejoin: round;
+            }
+            .hardware-heading h3 {
+                margin: 0;
+                font-size: 1.5rem;
+                line-height: 1.25;
+                letter-spacing: -.025em;
+            }
+            .hardware-heading p {
+                margin: 4px 0 0;
+                font-size: 14px;
+                color: #aabfba;
+            }
+            @media (max-width: 560px) {
+                .hardware-group { padding: 12px; }
+                .hardware-heading { gap: 12px; }
+                .hardware-logo { flex-basis: 50px; height: 50px; }
+                .hardware-logo svg { width: 36px; height: 36px; }
+            }
+            .hardware-source {
+                margin: 0 0 12px;
+                color: #aabfba;
+                font-size: 12px;
             }
             .model a:focus-visible {
                 outline: 2px solid #8bd5b9;
@@ -158,9 +174,9 @@
             }
             .grid {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
                 gap: 16px;
-                margin-top: 24px;
+                margin-top: 16px;
             }
             .model {
                 padding: 22px;
@@ -168,7 +184,7 @@
                 border-radius: 14px;
                 background: #172225;
             }
-            h3 {
+            .model h4 {
                 margin: 10px 0 14px;
                 font-size: 1.16rem;
                 line-height: 1.3;
@@ -255,230 +271,89 @@
                     runtime memory depends on context length and inference settings. Machine RAM is hardware capacity,
                     not model consumption. Spark uses shared CPU/GPU memory.
                 </p>
-                <p class="note">Open an experiment in a new tab. Original model outputs are preserved.</p>
+                <p class="note">Grouped by the hardware used in the lab, from the most to the least demanding platform. Open an experiment in a new tab. Original model outputs are preserved.</p>
                 <a class="collection-link" href="creative-christmas-tree/">
                     <span><strong>Creative Christmas Tree</strong><small>One prompt, three interpretations. Explore the interactive exhibition.</small></span>
                     <span aria-hidden="true">↗</span>
                 </a>
-                <div class="grid">
-                    <article class="model" id="model-0">
-                        <span class="quant">IQ4_NL</span>
-                        <h3>Inkling-2-Mini</h3>
+                <section class="hardware-group" id="dual-spark" aria-labelledby="dual-spark-title">
+                    <div class="hardware-heading">
+                        <span class="hardware-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="12" width="17" height="24" rx="4"/><rect x="27" y="12" width="17" height="24" rx="4"/><path d="M8 19h9M8 24h9M8 29h5M31 19h9M31 24h9M31 29h5M21 24h6"/></svg></span>
+                        <div>
+                            <h3 id="dual-spark-title">2 × Spark</h3>
+                            <p>2 × NVIDIA GB10 · 256 GB combined unified memory (128 GB per node)</p>
+                        </div>
+                    </div>
+                    <div class="grid">
+                        <article class="model" id="model-8">
+                        <span class="quant">Native MXFP4 / FP8 / BF16</span>
+                        <h4>DeepSeek V4.1 Flash · 1214</h4>
                         <div class="memory">
-                            <strong>7.8 GB</strong> · memory<small
-                                >Observed GPU allocation (7414 MiB); includes runtime overhead</small
-                            >
+                            <strong>Not measured</strong> · memory<small>Native checkpoint; runtime footprint not verified</small>
                         </div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="4" y="3" width="16" height="13" rx="2" />
-                                    <path d="M2 19h20l-2-3H4z" /></svg
-                                >Laptop
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >RTX 2080 Super Max-Q · 8 GB VRAM
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >32 GB system RAM
-                            </div>
-                            <small>Lab record</small>
+                        <p class="hardware-source">Lab record · TP2, NVMe expert offload</p>
+                        <a class="work" href="works/DeepSeek-V4.1-Flash-1214/snake/snake2.html" target="_blank" rel="noopener noreferrer">
+                            <span class="art" aria-hidden="true">▦</span>
+                            <span>Snake<small>Playable game</small></span>
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                        <a class="work" href="works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree.html" target="_blank" rel="noopener noreferrer">
+                            <span class="art" aria-hidden="true">✳</span>
+                            <span>Christmas tree<small>Visual experiment</small></span>
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                        <a class="work" href="works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">
+                            <span class="art" aria-hidden="true">✳</span>
+                            <span>Neuron Tree<small>Creative Christmas tree</small></span>
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                    </article>
+                    </div>
+                </section>
+
+                <section class="hardware-group" id="spark" aria-labelledby="spark-title">
+                    <div class="hardware-heading">
+                        <span class="hardware-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="12" width="34" height="24" rx="5"/><path d="M13 18h22M13 24h22M13 30h12"/><circle cx="34" cy="30" r="1"/></svg></span>
+                        <div>
+                            <h3 id="spark-title">Spark</h3>
+                            <p>NVIDIA GB10 · 128 GB unified memory</p>
                         </div>
+                    </div>
+                    <div class="grid">
+                        <article class="model" id="model-7">
+                        <span class="quant">FP8</span>
+                        <h4>Qwen4 35B A3B</h4>
+                        <div class="memory">
+                            <strong>35–40 GB</strong> · memory<small>Estimated model weights</small>
+                        </div>
+                        <p class="hardware-source">Lab record</p>
                         <a
                             class="work"
-                            href="works/Inkling-2-Mini-IQ4_NL/set2/snake/snake2.html"
+                            href="works/Qwen4-35B-A3B-FP8/snake/snake.html"
                             target="_blank"
                             rel="noopener noreferrer"
-                            ><span class="art" aria-hidden="true">▦</span
-                            ><span>Snake<small>Set 2 · Playable game</small></span
+                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
                             ><span aria-hidden="true">↗</span></a
                         ><a
                             class="work"
-                            href="works/Inkling-2-Mini-IQ4_NL/set2/christmas_tree/christmas_tree.html"
+                            href="works/Qwen4-35B-A3B-FP8/chrismas_tree/christmas-tree.html"
                             target="_blank"
                             rel="noopener noreferrer"
                             ><span class="art" aria-hidden="true">✳</span
-                            ><span>Christmas tree<small>Set 2 · Visual experiment</small></span
+                            ><span>Christmas tree<small>Visual experiment</small></span
                             ><span aria-hidden="true">↗</span></a
                         >
+                        <a class="work" href="works/Qwen4-35B-A3B-FP8/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">
+                            <span class="art" aria-hidden="true">✳</span>
+                            <span>The Wish Constellation<small>Creative Christmas tree</small></span>
+                            <span aria-hidden="true">↗</span>
+                        </a>
                     </article>
-                    <article class="model" id="model-1">
-                        <span class="quant">Q4_0</span>
-                        <h3>Meta Llama 3.1 8B Instruct · 128k</h3>
-                        <div class="memory"><strong>4–5 GB</strong> · memory<small>Estimated model weights</small></div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="4" y="3" width="16" height="13" rx="2" />
-                                    <path d="M2 19h20l-2-3H4z" /></svg
-                                >Laptop
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >RTX 2080 Super Max-Q · 8 GB VRAM
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >32 GB system RAM
-                            </div>
-                            <small>Confirmed by lab owner</small>
-                        </div>
-                        <a
-                            class="work"
-                            href="works/Meta-Llama-3.1-8B-Instruct-128k-Q4_0/snake/snake.html"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
-                            ><span aria-hidden="true">↗</span></a
-                        >
-                    </article>
-                    <article class="model" id="model-2">
-                        <span class="quant">F16</span>
-                        <h3>Meta Llama 3.1 8B Instruct · 128k</h3>
-                        <div class="memory"><strong>16 GB</strong> · memory<small>Estimated model weights</small></div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="4" y="3" width="16" height="13" rx="2" />
-                                    <path d="M2 19h20l-2-3H4z" /></svg
-                                >Laptop
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >RTX 2080 Super Max-Q · 8 GB VRAM
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >32 GB system RAM
-                            </div>
-                            <small>Confirmed by lab owner</small>
-                        </div>
-                        <a
-                            class="work"
-                            href="works/Meta-Llama-3.1-8B-Instruct-128k-f16/snake/snake.html"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
-                            ><span aria-hidden="true">↗</span></a
-                        >
-                    </article>
-                    <article class="model" id="model-3">
-                        <span class="quant">Q4_K_M</span>
-                        <h3>Nemotron 3.5 Bolt E4B</h3>
-                        <div class="memory">
-                            <strong>2–3 GB</strong> · memory<small
-                                >Estimated model weights, assuming 4B total parameters</small
-                            >
-                        </div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="4" y="3" width="16" height="13" rx="2" />
-                                    <path d="M2 19h20l-2-3H4z" /></svg
-                                >Laptop
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >RTX 2080 Super Max-Q · 8 GB VRAM
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >32 GB system RAM
-                            </div>
-                            <small>Lab record</small>
-                        </div>
-                        <a
-                            class="work"
-                            href="works/Nemotron-3.5-Bolt-E4B-Q4_K_M/snake/snake.html"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
-                            ><span aria-hidden="true">↗</span></a
-                        >
-                    </article>
-                    <article class="model" id="model-4">
-                        <span class="quant">Q3_K_M</span>
-                        <h3>Qwen2.5 Coder 14B Instruct · abliterated</h3>
-                        <div class="memory"><strong>6–7 GB</strong> · memory<small>Estimated model weights</small></div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="4" y="3" width="16" height="13" rx="2" />
-                                    <path d="M2 19h20l-2-3H4z" /></svg
-                                >Laptop
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >RTX 2080 Super Max-Q · 8 GB VRAM
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >32 GB system RAM
-                            </div>
-                            <small>Lab record</small>
-                        </div>
-                        <a
-                            class="work"
-                            href="works/Qwen2.5-Coder-14B-Instruct-abliterated-Q3_K_M/snake/snake.html"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
-                            ><span aria-hidden="true">↗</span></a
-                        >
-                    </article>
-                    <article class="model" id="model-5">
+                        <article class="model" id="model-5">
                         <span class="quant">Q8_0</span>
-                        <h3>Qwen3.8 27B</h3>
+                        <h4>Qwen3.8 27B</h4>
                         <div class="memory"><strong>29 GB</strong> · memory<small>Estimated model weights</small></div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="14" rx="3" />
-                                    <path d="M6 9h12M6 12h12M6 15h4" /></svg
-                                >Spark
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >NVIDIA GB10
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >128 GB unified memory
-                            </div>
-                            <small>Inferred from configuration; confirm</small>
-                        </div>
+                        <p class="hardware-source">Hardware assignment inferred from configuration; confirm</p>
                         <a
                             class="work"
                             href="works/Qwen3.8-27B-Q8_0/snake/snake.html"
@@ -488,34 +363,13 @@
                             ><span aria-hidden="true">↗</span></a
                         >
                     </article>
-                    <article class="model" id="model-6">
+                        <article class="model" id="model-6">
                         <span class="quant">NVFP4</span>
-                        <h3>Qwen3.8 Flash Next</h3>
+                        <h4>Qwen3.8 Flash Next</h4>
                         <div class="memory">
                             <strong>Not measured</strong> · memory<small>Memory footprint not yet verified</small>
                         </div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="14" rx="3" />
-                                    <path d="M6 9h12M6 12h12M6 15h4" /></svg
-                                >Spark
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >NVIDIA GB10
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >128 GB unified memory
-                            </div>
-                            <small>Lab record</small>
-                        </div>
+                        <p class="hardware-source">Lab record</p>
                         <a
                             class="work"
                             href="works/Qwen3.8-Flash-Next/snake/snake1.html"
@@ -541,101 +395,107 @@
                             ><span aria-hidden="true">↗</span></a
                         > 
                     </article>
-                    <article class="model" id="model-7">
-                        <span class="quant">FP8</span>
-                        <h3>Qwen4 35B A3B</h3>
-                        <div class="memory">
-                            <strong>35–40 GB</strong> · memory<small>Estimated model weights</small>
+                    </div>
+                </section>
+
+                <section class="hardware-group" id="laptop" aria-labelledby="laptop-title">
+                    <div class="hardware-heading">
+                        <span class="hardware-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="25" rx="3"/><path d="M8 33 4 39h40l-4-6M19 36h10"/></svg></span>
+                        <div>
+                            <h3 id="laptop-title">Laptop</h3>
+                            <p>RTX 2080 Super Max-Q · 8 GB VRAM · 32 GB system RAM</p>
                         </div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="14" rx="3" />
-                                    <path d="M6 9h12M6 12h12M6 15h4" /></svg
-                                >Spark
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >NVIDIA GB10
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >128 GB unified memory
-                            </div>
-                            <small>Lab record</small>
-                        </div>
+                    </div>
+                    <div class="grid">
+                        <article class="model" id="model-2">
+                        <span class="quant">F16</span>
+                        <h4>Meta Llama 3.1 8B Instruct · 128k</h4>
+                        <div class="memory"><strong>16 GB</strong> · memory<small>Estimated model weights</small></div>
+                        <p class="hardware-source">Confirmed by lab owner</p>
                         <a
                             class="work"
-                            href="works/Qwen4-35B-A3B-FP8/snake/snake.html"
+                            href="works/Meta-Llama-3.1-8B-Instruct-128k-f16/snake/snake.html"
                             target="_blank"
                             rel="noopener noreferrer"
                             ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
                             ><span aria-hidden="true">↗</span></a
+                        >
+                    </article>
+                        <article class="model" id="model-0">
+                        <span class="quant">IQ4_NL</span>
+                        <h4>Inkling-2-Mini</h4>
+                        <div class="memory">
+                            <strong>7.8 GB</strong> · memory<small
+                                >Observed GPU allocation (7414 MiB); includes runtime overhead</small
+                            >
+                        </div>
+                        <p class="hardware-source">Lab record</p>
+                        <a
+                            class="work"
+                            href="works/Inkling-2-Mini-IQ4_NL/set2/snake/snake2.html"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            ><span class="art" aria-hidden="true">▦</span
+                            ><span>Snake<small>Set 2 · Playable game</small></span
+                            ><span aria-hidden="true">↗</span></a
                         ><a
                             class="work"
-                            href="works/Qwen4-35B-A3B-FP8/chrismas_tree/christmas-tree.html"
+                            href="works/Inkling-2-Mini-IQ4_NL/set2/christmas_tree/christmas_tree.html"
                             target="_blank"
                             rel="noopener noreferrer"
                             ><span class="art" aria-hidden="true">✳</span
-                            ><span>Christmas tree<small>Visual experiment</small></span
+                            ><span>Christmas tree<small>Set 2 · Visual experiment</small></span
                             ><span aria-hidden="true">↗</span></a
                         >
-                        <a class="work" href="works/Qwen4-35B-A3B-FP8/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">
-                            <span class="art" aria-hidden="true">✳</span>
-                            <span>The Wish Constellation<small>Creative Christmas tree</small></span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
                     </article>
-                    <article class="model" id="model-8">
-                        <span class="quant">Native MXFP4 / FP8 / BF16</span>
-                        <h3>DeepSeek V4.1 Flash · 1214</h3>
+                        <article class="model" id="model-4">
+                        <span class="quant">Q3_K_M</span>
+                        <h4>Qwen2.5 Coder 14B Instruct · abliterated</h4>
+                        <div class="memory"><strong>6–7 GB</strong> · memory<small>Estimated model weights</small></div>
+                        <p class="hardware-source">Lab record</p>
+                        <a
+                            class="work"
+                            href="works/Qwen2.5-Coder-14B-Instruct-abliterated-Q3_K_M/snake/snake.html"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
+                            ><span aria-hidden="true">↗</span></a
+                        >
+                    </article>
+                        <article class="model" id="model-1">
+                        <span class="quant">Q4_0</span>
+                        <h4>Meta Llama 3.1 8B Instruct · 128k</h4>
+                        <div class="memory"><strong>4–5 GB</strong> · memory<small>Estimated model weights</small></div>
+                        <p class="hardware-source">Confirmed by lab owner</p>
+                        <a
+                            class="work"
+                            href="works/Meta-Llama-3.1-8B-Instruct-128k-Q4_0/snake/snake.html"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
+                            ><span aria-hidden="true">↗</span></a
+                        >
+                    </article>
+                        <article class="model" id="model-3">
+                        <span class="quant">Q4_K_M</span>
+                        <h4>Nemotron 3.5 Bolt E4B</h4>
                         <div class="memory">
-                            <strong>Not measured</strong> · memory<small>Native checkpoint; runtime footprint not verified</small>
+                            <strong>2–3 GB</strong> · memory<small
+                                >Estimated model weights, assuming 4B total parameters</small
+                            >
                         </div>
-                        <div class="hardware">
-                            <div class="machine-tag">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="14" rx="3" />
-                                    <path d="M6 9h12M6 12h12M6 15h4" /></svg
-                                >2 × Spark
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="13" rx="2" />
-                                    <circle cx="10" cy="11.5" r="3" />
-                                    <path d="M15 9h3M15 14h3M6 18v2h9" /></svg
-                                >2 × NVIDIA GB10
-                            </div>
-                            <div class="spec">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                                    <path d="M6 10v4M10 10v4M14 10v4M18 10v4M6 18v2M10 18v2M14 18v2M18 18v2" /></svg
-                                >256 GB combined unified memory (128 GB per node)
-                            </div>
-                            <small>Lab record · TP2, NVMe expert offload</small>
-                        </div>
-                        <a class="work" href="works/DeepSeek-V4.1-Flash-1214/snake/snake2.html" target="_blank" rel="noopener noreferrer">
-                            <span class="art" aria-hidden="true">▦</span>
-                            <span>Snake<small>Playable game</small></span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
-                        <a class="work" href="works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree.html" target="_blank" rel="noopener noreferrer">
-                            <span class="art" aria-hidden="true">✳</span>
-                            <span>Christmas tree<small>Visual experiment</small></span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
-                        <a class="work" href="works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">
-                            <span class="art" aria-hidden="true">✳</span>
-                            <span>Neuron Tree<small>Creative Christmas tree</small></span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                        <p class="hardware-source">Lab record</p>
+                        <a
+                            class="work"
+                            href="works/Nemotron-3.5-Bolt-E4B-Q4_K_M/snake/snake.html"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            ><span class="art" aria-hidden="true">▦</span><span>Snake<small>Playable game</small></span
+                            ><span aria-hidden="true">↗</span></a
+                        >
                     </article>
-                </div>
+                    </div>
+                </section>
             </section>
         </main>
         <footer>
