@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Three creative Christmas trees by locally hosted AI models at Hashereware Lab, each responding to the same open-ended prompt.">
+  <meta name="description" content="Four creative Christmas trees by locally hosted AI models at Hashereware Lab, each responding to the same open-ended prompt.">
   <title>Creative Christmas Tree · Hashereware Lab</title>
   <style>
     * { box-sizing: border-box; }
@@ -23,7 +23,7 @@
     .prompt span { display:block; font-size:.78rem; color:var(--mint); font-weight:600; }
     .prompt blockquote { font-family:"JetBrains Mono", "Cascadia Code", "DejaVu Sans Mono", Consolas, monospace; margin:5px 0 0; font-size:1rem; }
     .exhibition { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
-    .works { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .works { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
     .model {
       appearance:none; width:100%; min-width:0; text-align:left; font:inherit; color:var(--text); cursor:pointer;
       border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:18px;
@@ -71,7 +71,7 @@
     <header>
       <div class="eyebrow">Exhibition / December 2026</div>
       <h1>Creative Christmas Tree<span style="color:#8bd5b9">.</span></h1>
-      <p>One prompt, three interpretations. Each model chose its own concept, visual language and implementation. Some artifacts were refined through open-ended follow-up prompts such as “please refine it”, without prescribing the desired outcome. The models had access to persistent memory, but the amount and content of accumulated memories varied between participants.</p>
+      <p>One prompt, four interpretations. Each model chose its own concept, visual language and implementation. Some artifacts were refined through open-ended follow-up prompts such as “please refine it”, without prescribing the desired outcome. The models had access to persistent memory, but the amount and content of accumulated memories varied between participants.</p>
       <div class="prompt">
         <span>The prompt</span>
         <blockquote>Please create the most creative Christmas Tree you can think of, and save it as a self-contained HTML.</blockquote>
@@ -79,25 +79,32 @@
     </header>
     <section class="exhibition" aria-label="Creative tree exhibits">
       <div class="works" role="group" aria-label="Select a Christmas tree">
-        <button class="model" type="button" aria-pressed="true" aria-controls="viewer" data-name="Neuron Tree" data-model="DeepSeek V4.1 Flash · 1214" data-src="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html">
+        <button class="model" type="button" aria-pressed="true" aria-controls="viewer" data-name="Neuron Tree" data-model="DeepSeek V4.1 Flash · 1214" data-src="../works/DeepSeek-V4.1-Flash-1214/christmas_tree/christmas-tree-creative.html">
           <span class="model-name">DeepSeek V4.1 Flash · 1214</span>
           <span class="quant">Native MXFP4 / FP8 / BF16</span>
           <span class="tree-name">Neuron Tree</span>
           <span class="description">Neural-inspired branches and stochastic lights; activate a light and watch signals travel through a mirrored network.</span>
           <span class="selected" aria-hidden="true">✓ Selected</span>
         </button>
-        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="XMAS-TERM :: TREE.EXE" data-model="Qwen3.8 Flash Next" data-src="../works/Qwen3.8-Flash-Next/chrismas_tree/christmas-tree-terminal.html">
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="XMAS-TERM :: TREE.EXE" data-model="Qwen3.8 Flash Next" data-src="../works/Qwen3.8-Flash-Next/christmas_tree/christmas-tree-terminal.html">
           <span class="model-name">Qwen3.8 Flash Next</span>
           <span class="quant">NVFP4</span>
           <span class="tree-name">XMAS-TERM :: TREE.EXE</span>
           <span class="description">A retro phosphor terminal boots and grows a tree from glyphs, with CRT effects, drifting snow and a moving star.</span>
           <span class="selected" aria-hidden="true">✓ Selected</span>
         </button>
-        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="The Wish Constellation" data-model="Qwen4 35B A3B" data-src="../works/Qwen4-35B-A3B-FP8/chrismas_tree/christmas-tree-creative.html">
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="The Wish Constellation" data-model="Qwen4 35B A3B" data-src="../works/Qwen4-35B-A3B-FP8/christmas_tree/christmas-tree-creative.html">
           <span class="model-name">Qwen4 35B A3B</span>
           <span class="quant">FP8</span>
           <span class="tree-name">The Wish Constellation</span>
           <span class="description">An interactive constellation of lights, a snowy owl and wishes that grow into glowing ornaments. Hang your own wish.</span>
+          <span class="selected" aria-hidden="true">✓ Selected</span>
+        </button>
+        <button class="model" type="button" aria-pressed="false" aria-controls="viewer" data-name="The Singing Winter Tree" data-model="Qwen3.8 27B" data-src="../works/Qwen3.8-27B-Q8_0/christmas_tree/christmas-tree-creative.html">
+          <span class="model-name">Qwen3.8 27B</span>
+          <span class="quant">Q8_0</span>
+          <span class="tree-name">The Singing Winter Tree</span>
+          <span class="description">A bare winter tree under a star, its garland rippling with light and bearing eleven living baubles — a galaxy, a city, an ocean, a heart, and a clock showing your own time. Click a bauble to ring it; move to make wind.</span>
           <span class="selected" aria-hidden="true">✓ Selected</span>
         </button>
       </div>
@@ -109,7 +116,7 @@
           </div>
           <a id="open-preview" class="full" href="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html" target="_blank" rel="noopener noreferrer">Open standalone ↗</a>
         </div>
-        <iframe id="preview" title="Neuron Tree" sandbox="allow-scripts" src="../works/DeepSeek-V4.1-Flash-1214/chrismas_tree/christmas-tree-creative.html"></iframe>
+        <iframe id="preview" title="Neuron Tree" sandbox="allow-scripts" src="../works/DeepSeek-V4.1-Flash-1214/christmas_tree/christmas-tree-creative.html"></iframe>
         <p class="viewer-note">Only the selected tree runs here. For its full layout and controls, open the standalone version.</p>
       </section>
     </section>
