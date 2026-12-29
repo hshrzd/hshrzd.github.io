@@ -269,8 +269,8 @@
                 <h2>AI Gallery</h2>
                 <p class="note">Games and visual creations · 6 model configurations · 13 exhibits</p>
                 <p class="note">
-                    Memory figures show approximate model weight size unless marked as a measured GPU allocation. Actual
-                    runtime memory depends on context length and inference settings. Machine RAM is hardware capacity,
+                    Memory figures show approximate model weight size unless marked as a measured GPU allocation or measured system memory above idle.
+                    Actual runtime memory depends on context length and inference settings. Machine RAM is hardware capacity,
                     not model consumption. Spark uses shared CPU/GPU memory.
                 </p>
                 <p class="note">Grouped by the hardware used in the lab, from the most to the least demanding platform. Open an experiment in a new tab. Original model outputs are preserved.</p>
@@ -295,9 +295,9 @@
                         <span class="quant">Native MXFP4 / FP8 / BF16</span>
                         <h4>DeepSeek V4.1 Flash · 1214</h4>
                         <div class="memory">
-                            <strong>Not measured</strong> · memory<small>Native checkpoint; runtime footprint not verified</small>
+                            <strong>219.0 GiB</strong> · memory<small>Measured peak above idle across both nodes; 226.9 GiB total system memory used</small>
                         </div>
-                        <p class="hardware-source">Lab record · TP2, NVMe expert offload</p>
+                        <p class="hardware-source">Lab record · TP2, NVMe expert offload · Spark Engine v0.4.6 · 1.1M KV-token budget · 29 Dec 2026</p>
                         <a class="work" href="works/DeepSeek-V4.1-Flash-1214/snake/snake2.html" target="_blank" rel="noopener noreferrer">
                             <span class="art" aria-hidden="true">▦</span>
                             <span>Snake<small>Playable game</small></span>
